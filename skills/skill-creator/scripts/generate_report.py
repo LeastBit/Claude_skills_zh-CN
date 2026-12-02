@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Generate an HTML report from run_loop.py output.
+# 本文件基于 Anthropic Skills 进行简体中文本地化。
+"""从 run_loop.py 输出生成 HTML 报告。
 
-Takes the JSON output from run_loop.py and generates a visual HTML report
-showing each description attempt with check/x for each test case.
-Distinguishes between train and test queries.
+接收 run_loop.py 的 JSON 输出，并生成可视化的 HTML 报告
+展示每次描述尝试，并为每个测试用例显示对勾/叉号。
+区分训练查询和测试查询。
 """
 
 import argparse
@@ -14,12 +15,12 @@ from pathlib import Path
 
 
 def generate_html(data: dict, auto_refresh: bool = False, skill_name: str = "") -> str:
-    """Generate HTML report from loop output data. If auto_refresh is True, adds a meta refresh tag."""
+    """根据循环输出数据生成 HTML 报告。如果 auto_refresh 为 True，则添加 meta refresh 标签。"""
     history = data.get("history", [])
     holdout = data.get("holdout", 0)
     title_prefix = html.escape(skill_name + " \u2014 ") if skill_name else ""
 
-    # Get all unique queries from train and test sets, with should_trigger info
+    # 从训练集和测试集中获取所有唯一查询，并包含 should_trigger 信息
     train_queries: list[dict] = []
     test_queries: list[dict] = []
     if history:
@@ -152,7 +153,7 @@ def generate_html(data: dict, auto_refresh: bool = False, skill_name: str = "") 
     </div>
 """]
 
-    # Summary section
+    # 摘要部分
     best_test_score = data.get('best_test_score')
     best_train_score = data.get('best_train_score')
     html_parts.append(f"""
@@ -175,7 +176,7 @@ def generate_html(data: dict, auto_refresh: bool = False, skill_name: str = "") 
     </div>
 """)
 
-    # Table header
+    # 表头
     html_parts.append("""
     <div class="table-container">
     <table>
@@ -187,12 +188,12 @@ def generate_html(data: dict, auto_refresh: bool = False, skill_name: str = "") 
                 <th class="query-col">Description</th>
 """)
 
-    # Add column headers for train queries
+    # 为训练查询添加列标题
     for qinfo in train_queries:
         polarity = "positive-col" if qinfo["should_trigger"] else "negative-col"
         html_parts.append(f'                <th class="{polarity}">{html.escape(qinfo["query"])}</th>\n')
 
-    # Add column headers for test queries (different color)
+    # 为测试查询添加列标题（使用不同颜色）
     for qinfo in test_queries:
         polarity = "positive-col" if qinfo["should_trigger"] else "negative-col"
         html_parts.append(f'                <th class="test-col {polarity}">{html.escape(qinfo["query"])}</th>\n')
@@ -202,13 +203,13 @@ def generate_html(data: dict, auto_refresh: bool = False, skill_name: str = "") 
         <tbody>
 """)
 
-    # Find best iteration for highlighting
+    # 找到用于高亮显示的最佳迭代
     if test_queries:
         best_iter = max(history, key=lambda h: h.get("test_passed") or 0).get("iteration")
     else:
         best_iter = max(history, key=lambda h: h.get("train_passed", h.get("passed", 0))).get("iteration")
 
-    # Add rows for each iteration
+    # 为每次迭代添加行
     for h in history:
         iteration = h.get("iteration", "?")
         train_passed = h.get("train_passed", h.get("passed", 0))
@@ -219,11 +220,11 @@ def generate_html(data: dict, auto_refresh: bool = False, skill_name: str = "") 
         train_results = h.get("train_results", h.get("results", []))
         test_results = h.get("test_results", [])
 
-        # Create lookups for results by query
+        # 为按查询索引的结果创建查找表
         train_by_query = {r["query"]: r for r in train_results}
         test_by_query = {r["query"]: r for r in test_results} if test_results else {}
 
-        # Compute aggregate correct/total runs across all retries
+        # 汇总所有重试中的正确运行次数/总运行次数
         def aggregate_runs(results: list[dict]) -> tuple[int, int]:
             correct = 0
             total = 0
@@ -240,7 +241,7 @@ def generate_html(data: dict, auto_refresh: bool = False, skill_name: str = "") 
         train_correct, train_runs = aggregate_runs(train_results)
         test_correct, test_runs = aggregate_runs(test_results)
 
-        # Determine score classes
+        # 确定分数类别
         def score_class(correct: int, total: int) -> str:
             if total > 0:
                 ratio = correct / total
@@ -262,7 +263,7 @@ def generate_html(data: dict, auto_refresh: bool = False, skill_name: str = "") 
                 <td class="description">{html.escape(description)}</td>
 """)
 
-        # Add result for each train query
+        # 为每个训练查询添加结果
         for qinfo in train_queries:
             r = train_by_query.get(qinfo["query"], {})
             did_pass = r.get("pass", False)
@@ -274,7 +275,7 @@ def generate_html(data: dict, auto_refresh: bool = False, skill_name: str = "") 
 
             html_parts.append(f'                <td class="result {css_class}">{icon}<span class="rate">{triggers}/{runs}</span></td>\n')
 
-        # Add result for each test query (with different background)
+        # 为每个测试查询添加结果（使用不同背景）
         for qinfo in test_queries:
             r = test_by_query.get(qinfo["query"], {})
             did_pass = r.get("pass", False)
@@ -302,10 +303,10 @@ def generate_html(data: dict, auto_refresh: bool = False, skill_name: str = "") 
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Generate HTML report from run_loop output")
-    parser.add_argument("input", help="Path to JSON output from run_loop.py (or - for stdin)")
-    parser.add_argument("-o", "--output", default=None, help="Output HTML file (default: stdout)")
-    parser.add_argument("--skill-name", default="", help="Skill name to include in the report title")
+    parser = argparse.ArgumentParser(description='从 run_loop 输出生成 HTML 报告')
+    parser.add_argument("input", help='run_loop.py 的 JSON 输出路径（或 - 表示 stdin）')
+    parser.add_argument("-o", "--output", default=None, help='输出的 HTML 文件（默认：stdout）')
+    parser.add_argument("--skill-name", default="", help='要包含在报告标题中的技能名称')
     args = parser.parse_args()
 
     if args.input == "-":
@@ -317,7 +318,7 @@ def main():
 
     if args.output:
         Path(args.output).write_text(html_output)
-        print(f"Report written to {args.output}", file=sys.stderr)
+        print(f"报告已写入 {args.output}", file=sys.stderr)
     else:
         print(html_output)
 

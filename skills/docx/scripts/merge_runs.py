@@ -1,22 +1,22 @@
 # 本文件基于 Anthropic Skills 进行简体中文本地化。
 """合并 DOCX 中格式相同的相邻 run.
 
-Word fragments paragraph text across many <w:r> elements (revision ids,
-spell-check markers, editing history), which makes find-and-replace on
-word/document.xml unreliable — the string you're looking for is split
-across runs. This coalesces adjacent runs whose formatting (<w:rPr>) is
-identical, strips rsid attributes and proofErr markers, and consolidates the
-text elements — <w:t>, and <w:delText> for text inside a tracked deletion.
+Word 会将段落文本拆分到许多 <w:r> 元素中（修订 ID、
+拼写检查标记、编辑历史），这使得对
+word/document.xml 的查找替换不可靠——你要找的字符串被拆分
+到多个 run 中。此操作会合并格式（<w:rPr>）相同的相邻 run，
+剥离 rsid 属性和 proofErr 标记，并整合
+文本元素——<w:t>，以及用于受跟踪删除内文本的 <w:delText>。
 
-Rendering is unchanged. The text you search is what Word draws, which is not
-always the bytes in the file: an element without xml:space="preserve" has its
-edge whitespace trimmed before it reaches the page, so `<w:t>Hello </w:t>`
-followed by `<w:t>world</w:t>` reads "Helloworld" and merges to exactly that.
+渲染结果不变。你搜索的文本是 Word 绘制出来的内容，而它并不
+总是文件中的字节：没有 xml:space="preserve" 的元素，其
+边缘空白在到达页面前会被裁剪，因此 `<w:t>Hello </w:t>`
+后接 `<w:t>world</w:t>` 会读作 "Helloworld"，并恰好合并成该结果。
 
-Runs in two different <w:ins>/<w:del> wrappers are never merged: that would
-rewrite tracked-change structure, collapsing separate revisions into one.
+位于两个不同 <w:ins>/<w:del> 包装器中的 run 绝不会被合并：那样会
+重写跟踪修订结构，把各自独立的修订合并成一个。
 
-Only word/document.xml is processed (not headers, footers, or footnotes).
+仅处理 word/document.xml（不处理页眉、页脚或脚注）。
 
 Usage:
     python merge_runs.py unpacked/                  # after unzip, before editing

@@ -1,18 +1,19 @@
+# 本文件基于 Anthropic Skills 进行简体中文本地化。
 """
-Validator for tracked changes in Word documents.
+用于 Word 文档修订的验证器。
 
-Detects untracked edits in a Word document: text that differs from the
-original without a <w:ins>/<w:del> wrapper recording it. The tracked changes
-that are new relative to the original are undone, and the result is compared
-against the original; whatever text still differs was edited without being
+检测 Word 文档中未纳入修订跟踪的编辑：与……不同的文本
+不带记录该内容的 <w:ins>/<w:del> 包装的原始版本。跟踪的修订
+相对于原文属于新增的内容会被撤销，然后将结果与原文进行比较
+与原文进行比较；任何仍然存在差异的文本都是在未……的情况下编辑的
 tracked.
 
-The body (word/document.xml) is compared, and so is each header, footer,
-footnotes and endnotes part, against the original's part of the same name.
-Other parts, comments among them, are not checked. A page-number field
-whose cached result is a plain number counts as its name in braces
-("{PAGE}"), not as that number, which any application that repaginates the
-document rewrites.
+会比较正文（word/document.xml），每个页眉、页脚也是如此，
+脚注和尾注部分，对照原始文件中的同名部分。
+其他部分（包括其中的批注）不进行检查。页码域
+其缓存结果是普通数字的，按花括号中的名称计
+（"{PAGE}"），而不是作为那个数字，任何重新分页的应用程序
+文档重写。
 """
 
 import re
@@ -66,7 +67,7 @@ class RedliningValidator:
     def validate(self):
         modified_file = self.unpacked_dir / "word" / "document.xml"
         if not modified_file.exists():
-            print(f"FAILED - Modified document.xml not found at {modified_file}")
+            print(f"失败 - 未在以下位置找到修改后的 document.xml {modified_file}")
             return False
 
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -76,13 +77,13 @@ class RedliningValidator:
                 with zipfile.ZipFile(self.original_docx, "r") as zip_ref:
                     safe_extract(zip_ref, temp_path)
             except Exception as e:
-                print(f"FAILED - Error unpacking original docx: {e}")
+                print(f"失败 - 解包原始 docx 时出错： {e}")
                 return False
 
             original_file = temp_path / "word" / "document.xml"
             if not original_file.exists():
                 print(
-                    f"FAILED - Original document.xml not found in {self.original_docx}"
+                    f"失败 - 未在以下位置找到原始 document.xml {self.original_docx}"
                 )
                 return False
 
@@ -112,7 +113,7 @@ class RedliningValidator:
 
             if self.verbose:
                 print(
-                    f"PASSED - All {change_count} change(s) against the original "
+                    f"通过 - 全部 {change_count} 项变更（相对于原始文件） "
                     "are properly tracked"
                 )
             return True

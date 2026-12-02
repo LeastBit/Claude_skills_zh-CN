@@ -1,5 +1,6 @@
+# 本文件基于 Anthropic Skills 进行简体中文本地化。
 """
-Validator for PowerPoint presentation XML files against XSD schemas.
+用于依据 XSD schema 校验 PowerPoint 演示文稿 XML 文件的验证器。
 """
 
 import re
@@ -119,18 +120,17 @@ class PPTXSchemaValidator(BaseSchemaValidator):
 
         shared = live_shared_master_themes(self._package_map())
         if shared:
-            print(f"FAILED - Found {len(shared)} master(s) sharing a theme part:")
+            print(f"失败 - 发现 {len(shared)} 个共享同一个主题部件的母版：")
             for message in shared:
                 self._print_line(f"  {message}", 300)
             if any(m.startswith(_NOTES_MASTERS) for m in shared):
-                print("  Fix: in ppt/presentation.xml, move <p:notesMasterIdLst> back to "
-                      "directly after <p:sldIdLst>. PowerPoint reads that happily.")
+                print('  修复：在 ppt/presentation.xml 中，将 <p:notesMasterIdLst> 移回到紧跟在 <p:sldIdLst> 之后的位置。PowerPoint 可以正常读取。')
             else:
-                print("  Fix: give each master its own theme part.")
+                print('  修复：为每个母版提供各自的主题部件。')
             return False
 
         if self.verbose:
-            print("PASSED - No master shares a theme part in a way PowerPoint refuses")
+            print('通过 - 没有母版以 PowerPoint 拒绝的方式共用主题部件')
         return True
 
     def validate_tags(self):
@@ -183,12 +183,12 @@ class PPTXSchemaValidator(BaseSchemaValidator):
                 )
 
         if errors:
-            print(f"FAILED - Found {len(errors)} tags part(s) with more than one owner; PowerPoint offers to repair the deck:")
+            print(f"失败 - 发现 {len(errors)} 个拥有多个所有者的标签部件；PowerPoint 会提示修复此演示文稿：")
             for error in errors:
                 self._print_line(error, 700)
             return False
         if self.verbose:
-            print("PASSED - Every tags part has one owner")
+            print('通过 - 每个 tags 部件都只有一个所有者')
         return True
 
     def validate_charts(self):
@@ -196,13 +196,13 @@ class PPTXSchemaValidator(BaseSchemaValidator):
 
         problems = find_chart_problems(self._package_map())
         if problems:
-            print(f"FAILED - Found {len(problems)} chart problem(s) PowerPoint rejects:")
+            print(f"失败 - 发现 {len(problems)} 个被 PowerPoint 拒绝的图表问题：")
             for message in problems:
                 self._print_line(f"  {message}", 600)
             return False
 
         if self.verbose:
-            print("PASSED - Charts satisfy the constraints PowerPoint enforces")
+            print('通过 - 图表满足 PowerPoint 强制实施的约束')
         return True
 
     def _original_slide_defects(self, schema) -> set[str]:
@@ -282,12 +282,12 @@ class PPTXSchemaValidator(BaseSchemaValidator):
                 problems.append(f"{relative}: {message}")
 
         if broken:
-            print(f"FAILED - Could not check {len(broken)} slide part(s):")
+            print(f"失败 - 无法检查 {len(broken)} 个幻灯片部件：")
             for message in sorted(broken):
                 self._print_line(f"  {message}", 240)
 
         if problems:
-            print(f"FAILED - Found {len(problems)} slide problem(s) PowerPoint rejects:")
+            print(f"失败 - 发现 {len(problems)} 个被 PowerPoint 拒绝的幻灯片问题：")
             for message in sorted(problems):
                 self._print_line(f"  {message}", 240)
 
@@ -295,7 +295,7 @@ class PPTXSchemaValidator(BaseSchemaValidator):
             return False
 
         if self.verbose:
-            print("PASSED - Slide XML has none of the defects PowerPoint refuses")
+            print('通过 - 幻灯片 XML 不含任何 PowerPoint 拒绝的缺陷')
         return True
 
     def _get_schema_path(self, xml_file):
@@ -362,13 +362,13 @@ class PPTXSchemaValidator(BaseSchemaValidator):
                 )
 
         if errors:
-            print(f"FAILED - Found {len(errors)} UUID ID validation errors:")
+            print(f"失败 - 发现 {len(errors)} 个 UUID ID 验证错误：")
             for error in errors:
                 self._print_line(error, 300)
             return False
         else:
             if self.verbose:
-                print("PASSED - All UUID-like IDs contain valid hex values")
+                print('通过 - 所有类似 UUID 的 ID 都包含有效的十六进制值')
             return True
 
     def _looks_like_uuid(self, value):
@@ -384,7 +384,7 @@ class PPTXSchemaValidator(BaseSchemaValidator):
 
         if not slide_masters:
             if self.verbose:
-                print("PASSED - No slide masters found")
+                print('通过 - 未找到幻灯片母版')
             return True
 
         for slide_master in slide_masters:
@@ -431,16 +431,16 @@ class PPTXSchemaValidator(BaseSchemaValidator):
                 )
 
         if errors:
-            print(f"FAILED - Found {len(errors)} slide layout ID validation errors:")
+            print(f"失败 - 发现 {len(errors)} 个幻灯片版式 ID 验证错误：")
             for error in errors:
                 self._print_line(error, 300)
             print(
-                "Remove invalid references or add missing slide layouts to the relationships file."
+                '移除无效引用，或将缺失的幻灯片版式添加到关系文件中。'
             )
             return False
         else:
             if self.verbose:
-                print("PASSED - All slide layout IDs reference valid slide layouts")
+                print('通过 - 所有幻灯片版式 ID 都引用了有效的幻灯片版式')
             return True
 
     def validate_no_duplicate_slide_layouts(self):
@@ -472,13 +472,13 @@ class PPTXSchemaValidator(BaseSchemaValidator):
                 )
 
         if errors:
-            print("FAILED - Found slides with duplicate slideLayout references:")
+            print('失败 - 发现具有重复 slideLayout 引用的幻灯片：')
             for error in errors:
                 self._print_line(error, 300)
             return False
         else:
             if self.verbose:
-                print("PASSED - All slides have exactly one slideLayout reference")
+                print('通过 - 所有幻灯片都恰好有一个 slideLayout 引用')
             return True
 
     def validate_notes_slide_references(self):
@@ -491,7 +491,7 @@ class PPTXSchemaValidator(BaseSchemaValidator):
 
         if not slide_rels_files:
             if self.verbose:
-                print("PASSED - No slide relationship files found")
+                print('通过 - 未找到幻灯片关系文件')
             return True
 
         for rels_file in slide_rels_files:
@@ -533,15 +533,15 @@ class PPTXSchemaValidator(BaseSchemaValidator):
 
         if errors:
             print(
-                f"FAILED - Found {len([e for e in errors if not e.startswith('    ')])} notes slide reference validation errors:"
+                f"失败 - 发现 {len([e for e in errors if not e.startswith('    ')])} 个备注幻灯片引用验证错误："
             )
             for error in errors:
                 self._print_line(error, 300)
-            print("Each slide may optionally have its own slide file.")
+            print('每张幻灯片可以选择有自己的幻灯片文件。')
             return False
         else:
             if self.verbose:
-                print("PASSED - All notes slide references are unique")
+                print('通过 - 所有备注幻灯片引用均唯一')
             return True
 
 

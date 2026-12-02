@@ -1,7 +1,8 @@
-"""Find chart XML that PowerPoint refuses or repairs.
+# 本文件基于 Anthropic Skills 进行简体中文本地化。
+"""查找 PowerPoint 拒绝或会修复的图表 XML。
 
-Detection only: more than one repair is usually valid, and only the author knows
-which was meant.
+仅做检测：通常有多种修复方式都有效，只有作者知道
+原本想表达的是哪一种。
 """
 
 

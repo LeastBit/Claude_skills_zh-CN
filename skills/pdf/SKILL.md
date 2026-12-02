@@ -100,7 +100,7 @@ with pdfplumber.open("document.pdf") as pdf:
     for i, page in enumerate(pdf.pages):
         tables = page.extract_tables()
         for j, table in enumerate(tables):
-            print(f"Table {j+1} on page {i+1}:")
+            print(f"Table {j+1} 在页面上 {i+1}:")
             for row in table:
                 print(row)
 ```
@@ -196,6 +196,8 @@ squared = Paragraph("x<super>2</super> + y<super>2</super>", styles['Normal'])
 
 ## 命令行工具
 
+<a id="pdftotextpoppler-utils"></a>
+
 ### pdftotext（poppler-utils）
 
 ```bash
@@ -208,6 +210,8 @@ pdftotext -layout input.pdf output.txt
 # 提取指定页的文本
 pdftotext -f 1 -l 5 input.pdf output.txt  # 第 1–5 页
 ```
+
+<a id="qpdf"></a>
 
 ### qpdf
 
@@ -284,10 +288,10 @@ with open("watermarked.pdf", "wb") as output:
 ### 批量提取图片
 
 ```bash
-# Using pdfimages (poppler-utils)
+# 使用 pdfimages（poppler-utils）
 pdfimages -j input.pdf output_prefix
 
-# This extracts all images as output_prefix-000.jpg, output_prefix-001.jpg, etc.
+# 这会将所有图片提取为 output_prefix-000.jpg、output_prefix-001.jpg 等。
 ```
 
 ### 设置密码
@@ -327,3 +331,5 @@ with open("encrypted.pdf", "wb") as output:
 - 填写 PDF 表单见 [FORMS.md](FORMS.md)。
 
 <!-- 本文件基于 Anthropic Skills 进行简体中文翻译及适配。 -->
+
+<!-- 本文件基于 Anthropic Skills 进行简体中文本地化。 -->

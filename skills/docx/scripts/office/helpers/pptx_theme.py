@@ -1,7 +1,8 @@
-"""Find masters sharing a theme part in the way PowerPoint refuses to open.
+# 本文件基于 Anthropic Skills 进行简体中文本地化。
+"""查找以 PowerPoint 会拒绝打开的方式共享同一主题部件的母版。
 
-Reports only; the fix is to move <p:notesMasterIdLst> back to directly after
-<p:sldIdLst> in ppt/presentation.xml.
+仅报告；修复方法是将 <p:notesMasterIdLst> 移回至紧跟在
+ppt/presentation.xml 中的 <p:sldIdLst> 之后。
 """
 
 

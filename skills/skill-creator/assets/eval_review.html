@@ -1,9 +1,11 @@
 <!DOCTYPE html>
+
+<!-- 本文件基于 Anthropic Skills 进行简体中文本地化。 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Eval Set Review - __SKILL_NAME_PLACEHOLDER__</title>
+  <title>评测集审阅 - __SKILL_NAME_PLACEHOLDER__</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600&family=Lora:wght@400;500&display=swap" rel="stylesheet">
@@ -38,19 +40,19 @@
   </style>
 </head>
 <body>
-  <h1>Eval Set Review: <span id="skill-name">__SKILL_NAME_PLACEHOLDER__</span></h1>
-  <p class="description">Current description: <span id="skill-desc">__SKILL_DESCRIPTION_PLACEHOLDER__</span></p>
+  <h1>评测集审阅： <span id="skill-name">__SKILL_NAME_PLACEHOLDER__</span></h1>
+  <p class="description">当前描述： <span id="skill-desc">__SKILL_DESCRIPTION_PLACEHOLDER__</span></p>
 
   <div class="controls">
-    <button class="btn btn-add" onclick="addRow()">+ Add Query</button>
-    <button class="btn btn-export" onclick="exportEvalSet()">Export Eval Set</button>
+    <button class="btn btn-add" onclick="addRow()">+ 添加查询</button>
+    <button class="btn btn-export" onclick="exportEvalSet()">导出评测集</button>
   </div>
 
   <table>
     <thead>
       <tr>
         <th style="width:65%">Query</th>
-        <th style="width:18%">Should Trigger</th>
+        <th style="width:18%">应触发</th>
         <th style="width:10%">Actions</th>
       </tr>
     </thead>
@@ -68,7 +70,7 @@
       const tbody = document.getElementById('eval-body');
       tbody.innerHTML = '';
 
-      // Sort: should-trigger first, then should-not-trigger
+      // 排序：先应触发的，再不应触发的
       const sorted = evalItems
         .map((item, origIdx) => ({ ...item, origIdx }))
         .sort((a, b) => (b.should_trigger ? 1 : 0) - (a.should_trigger ? 1 : 0));

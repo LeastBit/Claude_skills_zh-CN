@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Run the eval + improve loop until all pass or max iterations reached.
+# 本文件基于 Anthropic Skills 进行简体中文本地化。
+"""运行评测 + 改进循环，直到全部通过或达到最大迭代次数。
 
-Combines run_eval.py and improve_description.py in a loop, tracking history
-and returning the best description found. Supports train/test split to prevent
+在循环中结合 run_eval.py 和 improve_description.py，并跟踪历史记录
+并返回找到的最佳描述。支持划分训练集/测试集，以防止
 overfitting.
 """
 
@@ -22,18 +23,18 @@ from scripts.utils import parse_skill_md
 
 
 def split_eval_set(eval_set: list[dict], holdout: float, seed: int = 42) -> tuple[list[dict], list[dict]]:
-    """Split eval set into train and test sets, stratified by should_trigger."""
+    """将评测集划分为训练集和测试集，按 should_trigger 分层。"""
     random.seed(seed)
 
-    # Separate by should_trigger
+    # 按 should_trigger 分组
     trigger = [e for e in eval_set if e["should_trigger"]]
     no_trigger = [e for e in eval_set if not e["should_trigger"]]
 
-    # Shuffle each group
+    # 打乱每个分组
     random.shuffle(trigger)
     random.shuffle(no_trigger)
 
-    # Calculate split points
+    # 计算划分点
     n_trigger_test = max(1, int(len(trigger) * holdout))
     n_no_trigger_test = max(1, int(len(no_trigger) * holdout))
 
@@ -59,16 +60,16 @@ def run_loop(
     live_report_path: Path | None = None,
     log_dir: Path | None = None,
 ) -> dict:
-    """Run the eval + improvement loop."""
+    """运行评测 + 改进循环。"""
     project_root = find_project_root()
     name, original_description, content = parse_skill_md(skill_path)
     current_description = description_override or original_description
 
-    # Split into train/test if holdout > 0
+    # 如果 holdout > 0，则拆分为训练集/测试集
     if holdout > 0:
         train_set, test_set = split_eval_set(eval_set, holdout)
         if verbose:
-            print(f"Split: {len(train_set)} train, {len(test_set)} test (holdout={holdout})", file=sys.stderr)
+            print(f"Split: {len(train_set)} train, {len(test_set)} 测试（holdout={holdout})", file=sys.stderr)
     else:
         train_set = eval_set
         test_set = []
@@ -83,7 +84,7 @@ def run_loop(
             print(f"Description: {current_description}", file=sys.stderr)
             print(f"{'='*60}", file=sys.stderr)
 
-        # Evaluate train + test together in one batch for parallelism
+        # 为了并行执行，将训练集和测试集放在同一批次中一起评估
         all_queries = train_set + test_set
         t0 = time.time()
         all_results = run_eval(
@@ -99,7 +100,7 @@ def run_loop(
         )
         eval_elapsed = time.time() - t0
 
-        # Split results back into train/test by matching queries
+        # 通过匹配查询，将结果重新拆分为训练集/测试集
         train_queries_set = {q["query"] for q in train_set}
         train_result_list = [r for r in all_results["results"] if r["query"] in train_queries_set]
         test_result_list = [r for r in all_results["results"] if r["query"] not in train_queries_set]
@@ -129,14 +130,14 @@ def run_loop(
             "test_failed": test_summary["failed"] if test_summary else None,
             "test_total": test_summary["total"] if test_summary else None,
             "test_results": test_results["results"] if test_results else None,
-            # For backward compat with report generator
+            # 为与报告生成器保持向后兼容
             "passed": train_summary["passed"],
             "failed": train_summary["failed"],
             "total": train_summary["total"],
             "results": train_results["results"],
         })
 
-        # Write live report if path provided
+        # 如果提供了路径，则写入实时报告
         if live_report_path:
             partial_output = {
                 "original_description": original_description,
@@ -164,7 +165,7 @@ def run_loop(
                 precision = tp / (tp + fp) if (tp + fp) > 0 else 1.0
                 recall = tp / (tp + fn) if (tp + fn) > 0 else 1.0
                 accuracy = (tp + tn) / total if total > 0 else 0.0
-                print(f"{label}: {tp+tn}/{total} correct, precision={precision:.0%} recall={recall:.0%} accuracy={accuracy:.0%} ({elapsed:.1f}s)", file=sys.stderr)
+                print(f"{label}: {tp+tn}/{total} 正确，precision={precision:.0%} recall={recall:.0%} accuracy={accuracy:.0%} ({elapsed:.1f}s)", file=sys.stderr)
                 for r in results:
                     status = "PASS" if r["pass"] else "FAIL"
                     rate_str = f"{r['triggers']}/{r['runs']}"
@@ -186,12 +187,12 @@ def run_loop(
                 print(f"\nMax iterations reached ({max_iterations}).", file=sys.stderr)
             break
 
-        # Improve the description based on train results
+        # 根据训练集结果改进描述
         if verbose:
             print(f"\nImproving description...", file=sys.stderr)
 
         t0 = time.time()
-        # Strip test scores from history so improvement model can't see them
+        # 从历史记录中移除测试集分数，使改进模型无法看到这些分数
         blinded_history = [
             {k: v for k, v in h.items() if not k.startswith("test_")}
             for h in history
@@ -213,7 +214,7 @@ def run_loop(
 
         current_description = new_description
 
-    # Find the best iteration by TEST score (or train if no test set)
+    # 按测试集分数找出最佳迭代（如果没有测试集，则按训练集分数）
     if test_set:
         best = max(history, key=lambda h: h["test_passed"] or 0)
         best_score = f"{best['test_passed']}/{best['test_total']}"
@@ -223,7 +224,7 @@ def run_loop(
 
     if verbose:
         print(f"\nExit reason: {exit_reason}", file=sys.stderr)
-        print(f"Best score: {best_score} (iteration {best['iteration']})", file=sys.stderr)
+        print(f"最佳得分： {best_score} (iteration {best['iteration']})", file=sys.stderr)
 
     return {
         "exit_reason": exit_reason,
@@ -242,45 +243,45 @@ def run_loop(
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Run eval + improve loop")
-    parser.add_argument("--eval-set", required=True, help="Path to eval set JSON file")
-    parser.add_argument("--skill-path", required=True, help="Path to skill directory")
-    parser.add_argument("--description", default=None, help="Override starting description")
-    parser.add_argument("--num-workers", type=int, default=10, help="Number of parallel workers")
-    parser.add_argument("--timeout", type=int, default=30, help="Timeout per query in seconds")
-    parser.add_argument("--max-iterations", type=int, default=5, help="Max improvement iterations")
-    parser.add_argument("--runs-per-query", type=int, default=3, help="Number of runs per query")
-    parser.add_argument("--trigger-threshold", type=float, default=0.5, help="Trigger rate threshold")
-    parser.add_argument("--holdout", type=float, default=0.4, help="Fraction of eval set to hold out for testing (0 to disable)")
-    parser.add_argument("--model", required=True, help="Model for improvement")
-    parser.add_argument("--verbose", action="store_true", help="Print progress to stderr")
-    parser.add_argument("--report", default="auto", help="Generate HTML report at this path (default: 'auto' for temp file, 'none' to disable)")
-    parser.add_argument("--results-dir", default=None, help="Save all outputs (results.json, report.html, log.txt) to a timestamped subdirectory here")
+    parser = argparse.ArgumentParser(description='运行评测 + 改进循环')
+    parser.add_argument("--eval-set", required=True, help='评测集 JSON 文件的路径')
+    parser.add_argument("--skill-path", required=True, help='技能目录的路径')
+    parser.add_argument("--description", default=None, help='覆盖起始描述')
+    parser.add_argument("--num-workers", type=int, default=10, help='并行 worker 数量')
+    parser.add_argument("--timeout", type=int, default=30, help='每次查询的超时时间（秒）')
+    parser.add_argument("--max-iterations", type=int, default=5, help='最大改进迭代次数')
+    parser.add_argument("--runs-per-query", type=int, default=3, help='每次查询的运行次数')
+    parser.add_argument("--trigger-threshold", type=float, default=0.5, help='触发率阈值')
+    parser.add_argument("--holdout", type=float, default=0.4, help='留出用于测试的评测集比例（设为 0 可禁用）')
+    parser.add_argument("--model", required=True, help='用于改进的模型')
+    parser.add_argument("--verbose", action="store_true", help='将进度打印到 stderr')
+    parser.add_argument("--report", default="auto", help="在此路径生成 HTML 报告（默认值：'auto' 表示临时文件，'none' 表示禁用）")
+    parser.add_argument("--results-dir", default=None, help='将所有输出（results.json、report.html、log.txt）保存到此处的带时间戳子目录中')
     args = parser.parse_args()
 
     eval_set = json.loads(Path(args.eval_set).read_text())
     skill_path = Path(args.skill_path)
 
     if not (skill_path / "SKILL.md").exists():
-        print(f"Error: No SKILL.md found at {skill_path}", file=sys.stderr)
+        print(f"错误：在以下位置未找到 SKILL.md {skill_path}", file=sys.stderr)
         sys.exit(1)
 
     name, _, _ = parse_skill_md(skill_path)
 
-    # Set up live report path
+    # 设置实时报告路径
     if args.report != "none":
         if args.report == "auto":
             timestamp = time.strftime("%Y%m%d_%H%M%S")
             live_report_path = Path(tempfile.gettempdir()) / f"skill_description_report_{skill_path.name}_{timestamp}.html"
         else:
             live_report_path = Path(args.report)
-        # Open the report immediately so the user can watch
+        # 立即打开报告，方便用户查看
         live_report_path.write_text("<html><body><h1>Starting optimization loop...</h1><meta http-equiv='refresh' content='5'></body></html>")
         webbrowser.open(str(live_report_path))
     else:
         live_report_path = None
 
-    # Determine output directory (create before run_loop so logs can be written)
+    # 确定输出目录（在 run_loop 之前创建，以便写入日志）
     if args.results_dir:
         timestamp = time.strftime("%Y-%m-%d_%H%M%S")
         results_dir = Path(args.results_dir) / timestamp
@@ -306,13 +307,13 @@ def main():
         log_dir=log_dir,
     )
 
-    # Save JSON output
+    # 保存 JSON 输出
     json_output = json.dumps(output, indent=2)
     print(json_output)
     if results_dir:
         (results_dir / "results.json").write_text(json_output)
 
-    # Write final HTML report (without auto-refresh)
+    # 写入最终 HTML 报告（不自动刷新）
     if live_report_path:
         live_report_path.write_text(generate_html(output, auto_refresh=False, skill_name=name))
         print(f"\nReport: {live_report_path}", file=sys.stderr)
@@ -321,7 +322,7 @@ def main():
         (results_dir / "report.html").write_text(generate_html(output, auto_refresh=False, skill_name=name))
 
     if results_dir:
-        print(f"Results saved to: {results_dir}", file=sys.stderr)
+        print(f"结果已保存至： {results_dir}", file=sys.stderr)
 
 
 if __name__ == "__main__":

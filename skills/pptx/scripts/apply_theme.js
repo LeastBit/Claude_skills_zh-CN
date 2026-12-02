@@ -1,29 +1,30 @@
-// Give a deck pptxgenjs wrote its own theme colors and theme name. pptxgenjs sets the theme's
-// two fonts (pres.theme) but hard-codes Office's palette, so scheme colors resolve to Office
-// blue and orange until the deck's colors are written into ppt/theme/theme1.xml.
+// 本文件基于 Anthropic Skills 进行简体中文本地化。
+// 为 pptxgenjs 编写的演示文稿设置其自身的主题颜色和主题名称。pptxgenjs 会设置主题的
+// 两种字体（pres.theme），但硬编码了 Office 的调色板，因此方案颜色会解析为 Office 的调色板颜色
+// 蓝色和橙色，直到演示文稿的颜色写入 ppt/theme/theme1.xml 为止。
 //
 //   const { applyTheme } = require("<this skill's directory>/scripts/apply_theme.js");
 //   await pres.writeFile({ fileName: "deck.pptx" });
 //   await applyTheme("deck.pptx", {
 //     name: "Northwind",
 //     colors: { dk1, lt1, dk2, lt2, accent1, accent2, accent3, accent4, accent5, accent6, hlink, folHlink },
-//   });   // extra keys (headFontFace, ...) are ignored, and the twelve colors may sit beside name instead
+//   });   // 额外键（headFontFace 等）会被忽略，十二种颜色也可以改放在 name 旁边
 //
-//   node scripts/apply_theme.js deck.pptx theme.json [out.pptx]     # the same, from a shell
+//   node scripts/apply_theme.js deck.pptx theme.json [out.pptx]     # 同上，在 shell 中执行
 //
-// Colors are six hex digits, no "#". The deck is rewritten in place unless a third argument
-// names another file. It throws, changing nothing, if a color anywhere in the deck is not six
-// hex digits, which is what a scheme color passed to a hex-only option turns into.
+// 颜色为六位十六进制数字，不带“#”。除非提供第三个参数，否则演示文稿会原地重写
+// 指定另一个文件。如果演示文稿中任意位置的颜色不是六位，它就会抛出错误，并且不更改任何内容
+// 十六进制数字，这正是把方案颜色传入仅接受十六进制的选项时得到的结果。
 //
-// As the step that rewrites the deck after pres.writeFile(), it also handles two faults pptxgenjs writes
-// that make PowerPoint offer to repair the deck: it mends <c:crossesAt val="autoZero"/>, and it
-// throws on a line dash that is not a dash style.
+// 作为在 pres.writeFile() 之后重写演示文稿的步骤，它还会处理 pptxgenjs 写入的两种故障
+// 这些故障会让 PowerPoint 提示修复演示文稿：它会修补 <c:crossesAt val="autoZero"/>，并且它
+// 当 line dash 不是虚线样式时抛出错误。
 const fs = require("fs");
 
-// jszip comes with pptxgenjs but is not always installed where a bare require("jszip") finds
-// it, so it is loaded from beside pptxgenjs. Both are found the way any require() in this file
-// would find them: from this file's directory upward, then NODE_PATH and Node's global folders.
-// No search starts at the working directory or the calling script's directory.
+// jszip 随 pptxgenjs 一起提供，但并不总是安装在直接 require("jszip") 就能找到的位置。
+// 因此它从 pptxgenjs 旁边加载。两者的查找方式与本文件中任何 require() 相同
+// 会找到它们：从本文件所在目录逐级向上，然后是 NODE_PATH 和 Node 的全局文件夹。
+// 查找不会从工作目录或调用脚本所在目录开始。
 function loadJSZip() {
 	try {
 		return require(require.resolve("jszip", { paths: [require.resolve("pptxgenjs")] }));
@@ -33,21 +34,21 @@ function loadJSZip() {
 }
 
 const SLOTS = ["dk1", "lt1", "dk2", "lt2", "accent1", "accent2", "accent3", "accent4", "accent5", "accent6", "hlink", "folHlink"];
-// A name or value from the deck, for an error a model reads: quoted, cut, and with nothing unprintable left raw.
+// 来自演示文稿的名称或值，用于模型会读取的错误信息：加引号、截断，且不留下任何未处理的不可打印字符。
 const shown = (s) => JSON.stringify(String(s).slice(0, 80)).replace(/[\p{C}\u2028\u2029]/gu, (c) => "\\u{" + c.codePointAt(0).toString(16) + "}");
 const DASHES = ["solid", "dot", "dash", "lgDash", "dashDot", "lgDashDot", "lgDashDotDot", "sysDash", "sysDot", "sysDashDot", "sysDashDotDot"];
 
 function themeXml(xml, theme) {
 	if (!theme || !theme.name) throw new Error("theme.name is required. Nothing was changed.");
-	// The name goes into XML attributes: drop control characters, escape & < > and the double quote.
+	// 名称会写入 XML 属性：去掉控制字符，转义 &、<、> 和双引号。
 	const name = String(theme.name).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 	const colors = theme.colors || theme; // { name, colors: {...} }, or flat { name, dk1, ... }
 	for (const k of SLOTS) {
 		if (!/^[0-9A-Fa-f]{6}$/.test(String(colors[k]))) throw new Error(`theme.colors.${k} is ${JSON.stringify(colors[k])}; it must be six hex digits with no "#" (slots: ${SLOTS.join(" ")}). Nothing was changed.`);
 	}
 	const scheme = `<a:clrScheme name="${name}">` + SLOTS.map((k) => `<a:${k}><a:srgbClr val="${String(colors[k]).toUpperCase()}"/></a:${k}>`).join("") + "</a:clrScheme>";
-	// Function replacements, so a "$" in the name is not read as a replacement pattern.
-	// The theme, its color scheme and its font scheme each carry a name; none should still say Office.
+	// 使用函数形式替换，这样名称中的 "$" 不会被当作替换模式读取。
+	// 主题、其配色方案和字体方案各自带有一个名称；任何一个都不应仍写着 Office。
 	const out = xml
 		.replace(/<a:clrScheme\b[\s\S]*?<\/a:clrScheme>/, () => scheme)
 		.replace(/(<a:(?:theme|fontScheme)\b[^>]*?\bname=")[^"]*"/g, (_, head) => `${head}${name}"`);
@@ -61,25 +62,25 @@ async function applyTheme(deckPath, theme, outPath = deckPath) {
 	if (!zip.file(part)) throw new Error(`${deckPath} has no ${part}; this script is for decks pptxgenjs wrote. Nothing was changed.`);
 	zip.file(part, themeXml(await zip.file(part).async("string"), theme));
 
-	// A scheme color given to a hex-only option is written as <a:srgbClr val="bg2"/>, which is
-	// not a color. pptxgenjs does not warn; stop here instead.
+	// 传给仅接受十六进制值的选项的方案颜色会被写成 <a:srgbClr val="bg2"/>，这
+	// 并不是颜色。pptxgenjs 不会发出警告；因此在这里停止。
 	for (const name of Object.keys(zip.files)) {
 		if (!name.endsWith(".xml")) continue;
 		const xml = await zip.file(name).async("string");
 		const bad = xml.match(/<a:srgbClr val="((?![0-9A-Fa-f]{6}")[^"]*)"/);
 		if (bad) throw new Error(`${shown(name)} has an <a:srgbClr> whose val is ${shown(bad[1])}, not six hex digits. Usually a scheme color was given to an option that takes hex only (valGridLine.color, catGridLine.color, shadow.color, or chartColors / invertedColors on a one-series bar chart). Pass the six-digit hex from your theme object there and rebuild. Nothing was changed.`);
 
-		// pptxgenjs writes a dash option through unchecked, and an array as "solid,dash".
+		// pptxgenjs 会不加检查地直接写入虚线选项，并把数组写成 "solid,dash"。
 		const dash = [...xml.matchAll(/<a:prstDash val="([^"]*)"/g)].find((m) => !DASHES.includes(m[1].trim()));
 		if (dash) throw new Error(`${shown(name)} has an <a:prstDash> whose val is ${shown(dash[1])}, which is not a dash style, and PowerPoint would offer to repair the deck. Give line.dashType, a chart's lineDash (one word for the whole chart, not an array), catAxisLineStyle or valAxisLineStyle one of: ${DASHES.join(" ")}. Then rebuild. Nothing was changed.`);
 
-		// pptxgenjs writes valAxisCrossesAt: 0 as <c:crossesAt val="autoZero"/>. <c:crossesAt> takes
-		// a number; the word belongs in <c:crosses>, where it means the same: cross at zero.
+		// pptxgenjs 会把 valAxisCrossesAt: 0 写成 <c:crossesAt val="autoZero"/>。<c:crossesAt> 接受
+		// 一个数字；该词应放在 <c:crosses> 中，在那里含义相同：在零处交叉。
 		if (xml.includes('<c:crossesAt val="autoZero"/>')) zip.file(name, xml.replaceAll('<c:crossesAt val="autoZero"/>', '<c:crosses val="autoZero"/>'));
 	}
-	// A ZIP entry for a folder ("ppt/slides/") is not a part, and pptxgenjs writes one per folder.
-	// A cloud co-editing service reported issues editing decks that carry them. They are dropped
-	// here for that reason, not to save space. (zip.remove() would take the folder's files too.)
+	// 文件夹的 ZIP 条目（"ppt/slides/"）不是部件，而 pptxgenjs 会为每个文件夹写一个条目。
+	// 某云端协同编辑服务报告称，编辑带有这些条目的演示文稿时出现问题。它们被丢弃
+	// 在此处是出于这个原因，而不是为了节省空间。（zip.remove() 会连同该文件夹中的文件一起删除。）
 	for (const name of Object.keys(zip.files)) if (zip.files[name].dir) delete zip.files[name];
 
 	fs.writeFileSync(outPath, await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }));
@@ -90,7 +91,7 @@ module.exports = { applyTheme };
 if (require.main === module) {
 	const [deck, themeFile, out] = process.argv.slice(2);
 	if (!deck || !themeFile) {
-		console.error("usage: node apply_theme.js deck.pptx theme.json [out.pptx]");
+		console.error("用法：node apply_theme.js deck.pptx theme.json [out.pptx]");
 		process.exit(2);
 	}
 	let theme;

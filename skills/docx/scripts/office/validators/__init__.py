@@ -1,5 +1,6 @@
+# 本文件基于 Anthropic Skills 进行简体中文本地化。
 """
-Validation modules for Word document processing.
+用于 Word 文档处理的验证模块。
 """
 
 from .base import BaseSchemaValidator

@@ -1,5 +1,6 @@
+# 本文件基于 Anthropic Skills 进行简体中文本地化。
 """
-Base validator with common validation logic for document files.
+用于文档文件的基类验证器，包含通用验证逻辑。
 """
 
 import os
@@ -117,7 +118,7 @@ class BaseSchemaValidator:
         ]
 
         if not self.xml_files:
-            print(f"Warning: No XML files found in {self.unpacked_dir}")
+            print(f"警告：在以下位置未找到 XML 文件： {self.unpacked_dir}")
 
     def validate(self):
         raise NotImplementedError("Subclasses must implement the validate method")
@@ -178,13 +179,13 @@ class BaseSchemaValidator:
                 )
 
         if errors:
-            print(f"FAILED - Found {len(errors)} XML violations:")
+            print(f"失败 - 发现 {len(errors)} XML 违规：")
             for error in errors:
                 print(error)
             return False
         else:
             if self.verbose:
-                print("PASSED - All XML files are well-formed")
+                print('通过 - 所有 XML 文件均格式良好')
             return True
 
     def validate_namespaces(self):
@@ -208,12 +209,12 @@ class BaseSchemaValidator:
                 continue
 
         if errors:
-            print(f"FAILED - {len(errors)} namespace issues:")
+            print(f"FAILED - {len(errors)} 命名空间问题：")
             for error in errors:
                 print(error)
             return False
         if self.verbose:
-            print("PASSED - All namespace prefixes properly declared")
+            print('通过 - 所有命名空间前缀均已正确声明')
         return True
 
     def validate_unique_ids(self):
@@ -299,13 +300,13 @@ class BaseSchemaValidator:
                 )
 
         if errors:
-            print(f"FAILED - Found {len(errors)} ID uniqueness violations:")
+            print(f"失败 - 发现 {len(errors)} ID 唯一性违规：")
             for error in errors:
                 print(error)
             return False
         else:
             if self.verbose:
-                print("PASSED - All required IDs are unique")
+                print('通过 - 所有必需 ID 均唯一')
             return True
 
     def validate_file_references(self):
@@ -315,7 +316,7 @@ class BaseSchemaValidator:
 
         if not rels_files:
             if self.verbose:
-                print("PASSED - No .rels files found")
+                print('通过 - 未找到 .rels 文件')
             return True
 
         all_files = []
@@ -331,7 +332,7 @@ class BaseSchemaValidator:
 
         if self.verbose:
             print(
-                f"Found {len(rels_files)} .rels files and {len(all_files)} target files"
+                f"Found {len(rels_files)} .rels 文件和 {len(all_files)} 目标文件"
             )
 
         for rels_file in rels_files:
@@ -402,7 +403,7 @@ class BaseSchemaValidator:
                 errors.append(f"  Unreferenced file: {unref_rel_path}")
 
         if errors:
-            print(f"FAILED - Found {len(errors)} relationship validation errors:")
+            print(f"失败 - 发现 {len(errors)} 关系验证错误：")
             for error in errors:
                 print(error)
             print(
@@ -414,7 +415,7 @@ class BaseSchemaValidator:
         else:
             if self.verbose:
                 print(
-                    "PASSED - All references are valid and all files are properly referenced"
+                    '通过 - 所有引用均有效，且所有文件均已正确引用'
                 )
             return True
 
@@ -494,14 +495,14 @@ class BaseSchemaValidator:
                 errors.append(f"  Error processing {xml_rel_path}: {e}")
 
         if errors:
-            print(f"FAILED - Found {len(errors)} relationship ID reference errors:")
+            print(f"失败 - 发现 {len(errors)} 关系 ID 引用错误：")
             for error in errors:
                 print(error)
-            print("\nThese ID mismatches will cause the document to appear corrupt!")
+            print('\n这些 ID 不匹配会导致文档显示为损坏！')
             return False
         else:
             if self.verbose:
-                print("PASSED - All relationship ID references are valid")
+                print('通过 - 所有关系 ID 引用均有效')
             return True
 
     def _get_expected_relationship_type(self, element_name):
@@ -532,7 +533,7 @@ class BaseSchemaValidator:
 
         content_types_file = self.unpacked_dir / "[Content_Types].xml"
         if not content_types_file.exists():
-            print("FAILED - [Content_Types].xml file not found")
+            print('失败 - 未找到 [Content_Types].xml 文件')
             return False
 
         try:
@@ -622,14 +623,14 @@ class BaseSchemaValidator:
             errors.append(f"  Error parsing [Content_Types].xml: {e}")
 
         if errors:
-            print(f"FAILED - Found {len(errors)} content type declaration errors:")
+            print(f"失败 - 发现 {len(errors)} 内容类型声明错误：")
             for error in errors:
                 print(error)
             return False
         else:
             if self.verbose:
                 print(
-                    "PASSED - All content files are properly declared in [Content_Types].xml"
+                    '通过 - 所有内容文件均已在 [Content_Types].xml 中正确声明'
                 )
             return True
 
@@ -659,7 +660,7 @@ class BaseSchemaValidator:
         if new_errors:
             if verbose:
                 relative_path = xml_file.relative_to(unpacked_dir)
-                print(f"FAILED - {relative_path}: {len(new_errors)} new error(s)")
+                print(f"FAILED - {relative_path}: {len(new_errors)} 个新错误")
                 for error in list(new_errors)[:3]:
                     truncated = error[:250] + "..." if len(error) > 250 else error
                     print(f"  - {truncated}")
@@ -667,7 +668,7 @@ class BaseSchemaValidator:
         else:
             if verbose:
                 print(
-                    f"PASSED - No new errors (original had {len(current_errors)} errors)"
+                    f"通过 - 无新错误（原有 {len(current_errors)} errors)"
                 )
             return True, set()
 
@@ -703,21 +704,21 @@ class BaseSchemaValidator:
         if self.verbose:
             print(f"Validated {len(self.xml_files)} files:")
             print(f"  - Valid: {valid_count}")
-            print(f"  - Skipped (no schema): {skipped_count}")
+            print(f"  - 已跳过（无 schema）： {skipped_count}")
             if original_error_count:
-                print(f"  - With original errors (ignored): {original_error_count}")
+                print(f"  - 带有原始错误（已忽略）： {original_error_count}")
             print(
-                f"  - With NEW errors: {len(new_errors) > 0 and len([e for e in new_errors if not e.startswith('    ')]) or 0}"
+                f"  - 带有新错误： {len(new_errors) > 0 and len([e for e in new_errors if not e.startswith('    ')]) or 0}"
             )
 
         if new_errors:
-            print("\nFAILED - Found NEW validation errors:")
+            print('\n失败 - 发现新的验证错误：')
             for error in new_errors:
                 print(error)
             return False
         else:
             if self.verbose:
-                print("\nPASSED - No new XSD validation errors introduced")
+                print('\n通过 - 未引入新的 XSD 验证错误')
             return True
 
     def _get_schema_path(self, xml_file):

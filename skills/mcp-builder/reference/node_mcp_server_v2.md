@@ -247,8 +247,8 @@ while (users.length > 1 && result.text.length > CHARACTER_LIMIT) {
 ```typescript
 #!/usr/bin/env node
 /**
- * MCP server for the Example API.
- * Serves stdio by default, Streamable HTTP when TRANSPORT=http.
+ * 用于 Example API 的 MCP server。
+ * 默认通过 stdio 提供服务；当 TRANSPORT=http 时使用 Streamable HTTP。
  */
 import { createMcpExpressApp } from "@modelcontextprotocol/express";
 import { toNodeHandler } from "@modelcontextprotocol/node";
@@ -261,7 +261,7 @@ const API_KEY = process.env.EXAMPLE_API_KEY;
 const CHARACTER_LIMIT = 25_000;
 
 if (!API_KEY) {
-  console.error("EXAMPLE_API_KEY environment variable is required");
+  console.error("需要设置 EXAMPLE_API_KEY 环境变量");
   process.exit(1);
 }
 
@@ -590,8 +590,8 @@ HTTP 每个请求都有自己的实例。用 `handler.notify.toolsChanged()` 或
 
 ```typescript
 /**
- * Self-check: starts the built server over stdio, calls its tools, and exits non-zero on any failure.
- * Run with: npm run build && npm run smoke
+ * 自检：以 stdio 启动构建后的服务器，调用其工具，任何失败都会以非零状态码退出。
+ * 运行方式：npm run build && npm run smoke
  */
 import { strict as assert } from "node:assert";
 import { Client } from "@modelcontextprotocol/client";
@@ -602,7 +602,7 @@ await client.connect(
   new StdioClientTransport({
     command: "node",
     args: ["dist/index.js"],
-    // The child gets only a safe default environment; pass the server's own variables explicitly
+    // 子进程只获得安全的默认环境；需显式传入服务器自身的变量
     env: { ...getDefaultEnvironment(), EXAMPLE_API_KEY: process.env.EXAMPLE_API_KEY ?? "" }
   })
 );
@@ -623,12 +623,12 @@ if (page.users.length > 0) {
   assert.ok(!user.isError, `get_user failed: ${JSON.stringify(user.content)}`);
 }
 
-// Invalid arguments must come back as a tool error the model can read
+// 无效参数必须作为模型可读的工具错误返回
 const invalid = await client.callTool({ name: "example_search_users", arguments: { query: "j" } });
 assert.equal(invalid.isError, true, "a one-character query should be rejected");
 
 await client.close();
-console.error("Smoke test passed");
+console.error("冒烟测试通过");
 ```
 
 使用实际参数调用只读工具，并确认无效输入被拒绝。`StdioClientTransport` 默认仅传递 `PATH`、`HOME` 等少量环境变量，API key 等需通过 `env` 提供。HTTP 服务可用 `TRANSPORT=http npm start` 启动，再用 `@modelcontextprotocol/client` 的 `StreamableHTTPClientTransport` 连接。手工调试可用 `npx @modelcontextprotocol/inspector node dist/index.js`。同进程测试见 [testing.md](https://ts.sdk.modelcontextprotocol.io/v2/testing.md)。
@@ -640,8 +640,8 @@ console.error("Smoke test passed");
 | 进度、日志和取消 | [streaming](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/streaming) |
 | 调用中向用户索取输入 | [elicitation](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/elicitation) |
 | 订阅资源变更 | [subscriptions](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/subscriptions) |
-| OAuth authorization code | [oauth](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/oauth) |
-| OAuth client credentials | [oauth-client-credentials](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/oauth-client-credentials) |
+| OAuth 授权码 | [oauth](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/oauth) |
+| OAuth 客户端凭证 | [oauth-client-credentials](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/oauth-client-credentials) |
 | 逐工具 scopes | [scoped-tools](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/scoped-tools) |
 | Hono 等 Web 标准运行时 | [hono](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/hono)、[bearer-auth-web](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/bearer-auth-web) |
 | 保留会话的 2025 年 HTTP 版本 | [standalone-get](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/standalone-get)、[sse-polling](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples/sse-polling) |
@@ -655,7 +655,7 @@ console.error("Smoke test passed");
 
 ```bash
 npx @modelcontextprotocol/codemod@latest v1-to-v2 .
-grep -rn '@mcp-codemod-error' .   # Spots the codemod could not rewrite safely
+grep -rn '@mcp-codemod-error' .   # codemod 无法安全重写之处
 npx tsc --noEmit
 ```
 
@@ -676,3 +676,5 @@ codemod 会调整 import、`package.json`、注册调用和处理器上下文。
 - [ ] 构建和自检均通过。
 
 <!-- 本文件基于 Anthropic Skills 进行简体中文翻译及适配。 -->
+
+<!-- 本文件基于 Anthropic Skills 进行简体中文本地化。 -->

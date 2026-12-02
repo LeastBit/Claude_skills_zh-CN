@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Improve a skill description based on eval results.
+# 本文件基于 Anthropic Skills 进行简体中文本地化。
+"""根据评测结果改进 skill 描述。
 
-Takes eval results (from run_eval.py) and generates an improved description
-by calling `claude -p` as a subprocess (same auth pattern as run_eval.py —
-uses the session's Claude Code auth, no separate ANTHROPIC_API_KEY needed).
+接收（来自 run_eval.py 的）评测结果，并生成改进后的描述
+通过将 `claude -p` 作为子进程调用（认证方式与 run_eval.py 相同——
+使用会话的 Claude Code 认证，无需单独的 ANTHROPIC_API_KEY）。
 """
 
 import argparse
@@ -18,18 +19,18 @@ from scripts.utils import parse_skill_md
 
 
 def _call_claude(prompt: str, model: str | None, timeout: int = 300) -> str:
-    """Run `claude -p` with the prompt on stdin and return the text response.
+    """将提示词放在 stdin 上运行 `claude -p`，并返回文本响应。
 
-    Prompt goes over stdin (not argv) because it embeds the full SKILL.md
-    body and can easily exceed comfortable argv length.
+    提示词通过 stdin（而非 argv）传递，因为它内嵌了完整的 SKILL.md
+    正文，很容易超出 argv 的合适长度。
     """
     cmd = ["claude", "-p", "--output-format", "text"]
     if model:
         cmd.extend(["--model", model])
 
-    # Remove CLAUDECODE env var to allow nesting claude -p inside a
-    # Claude Code session. The guard is for interactive terminal conflicts;
-    # programmatic subprocess usage is safe. Same pattern as run_eval.py.
+    # 移除 CLAUDECODE 环境变量，以允许在
+    # Claude Code 会话中嵌套 claude -p。该防护针对交互式终端冲突；
+    # 以编程方式使用子进程是安全的。模式与 run_eval.py 相同。
     env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
 
     result = subprocess.run(
@@ -58,7 +59,7 @@ def improve_description(
     log_dir: Path | None = None,
     iteration: int | None = None,
 ) -> str:
-    """Call Claude to improve the description based on eval results."""
+    """调用 Claude 根据评测结果改进描述。"""
     failed_triggers = [
         r for r in eval_results["results"]
         if r["should_trigger"] and not r["pass"]
@@ -68,7 +69,7 @@ def improve_description(
         if not r["should_trigger"] and not r["pass"]
     ]
 
-    # Build scores summary
+    # 构建得分摘要
     train_score = f"{eval_results['summary']['passed']}/{eval_results['summary']['total']}"
     if test_results:
         test_score = f"{test_results['summary']['passed']}/{test_results['summary']['total']}"
@@ -155,11 +156,11 @@ Please respond with only the new description text in <new_description> tags, not
         "over_limit": len(description) > 1024,
     }
 
-    # Safety net: the prompt already states the 1024-char hard limit, but if
-    # the model blew past it anyway, make one fresh single-turn call that
-    # quotes the too-long version and asks for a shorter rewrite. (The old
-    # SDK path did this as a true multi-turn; `claude -p` is one-shot, so we
-    # inline the prior output into the new prompt instead.)
+    # 安全网：提示词中已说明 1024 字符的硬性上限，但如果
+    # 模型仍然超出该限制，则发起一次全新的单轮调用，
+    # 引用过长版本并要求给出更短的改写。（旧的
+    # SDK 路径将此作为真正的多轮对话处理；`claude -p` 是一次性调用，因此我们
+    # 改为将先前的输出内联到新提示词中。）
     if len(description) > 1024:
         shorten_prompt = (
             f"{prompt}\n\n"
@@ -192,17 +193,17 @@ Please respond with only the new description text in <new_description> tags, not
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Improve a skill description based on eval results")
-    parser.add_argument("--eval-results", required=True, help="Path to eval results JSON (from run_eval.py)")
-    parser.add_argument("--skill-path", required=True, help="Path to skill directory")
-    parser.add_argument("--history", default=None, help="Path to history JSON (previous attempts)")
-    parser.add_argument("--model", required=True, help="Model for improvement")
-    parser.add_argument("--verbose", action="store_true", help="Print thinking to stderr")
+    parser = argparse.ArgumentParser(description='根据评测结果改进 skill 描述')
+    parser.add_argument("--eval-results", required=True, help='评测结果 JSON 的路径（来自 run_eval.py）')
+    parser.add_argument("--skill-path", required=True, help='skill 目录的路径')
+    parser.add_argument("--history", default=None, help='历史 JSON 的路径（先前尝试）')
+    parser.add_argument("--model", required=True, help='用于改进的模型')
+    parser.add_argument("--verbose", action="store_true", help='将思考过程打印到 stderr')
     args = parser.parse_args()
 
     skill_path = Path(args.skill_path)
     if not (skill_path / "SKILL.md").exists():
-        print(f"Error: No SKILL.md found at {skill_path}", file=sys.stderr)
+        print(f"错误：未找到 SKILL.md，位置： {skill_path}", file=sys.stderr)
         sys.exit(1)
 
     eval_results = json.loads(Path(args.eval_results).read_text())
@@ -229,7 +230,7 @@ def main():
     if args.verbose:
         print(f"Improved: {new_description}", file=sys.stderr)
 
-    # Output as JSON with both the new description and updated history
+    # 以 JSON 输出新描述和更新后的历史记录
     output = {
         "description": new_description,
         "history": history + [{

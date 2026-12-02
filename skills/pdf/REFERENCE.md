@@ -2,6 +2,8 @@
 
 这里汇集主指南未展开的高级功能、完整示例和其他工具库。
 
+<a id="pypdfium2apachebsd-license"></a>
+
 ## pypdfium2（Apache/BSD License）
 
 pypdfium2 是 PDFium（Chromium 的 PDF 库）的 Python binding，适合快速渲染页面和生成图片，也可用作 PyMuPDF 的替代方案。
@@ -12,21 +14,21 @@ pypdfium2 是 PDFium（Chromium 的 PDF 库）的 Python binding，适合快速�
 import pypdfium2 as pdfium
 from PIL import Image
 
-# Load PDF
+# 加载 PDF
 pdf = pdfium.PdfDocument("document.pdf")
 
-# Render page to image
-page = pdf[0]  # First page
+# 将页面渲染为图片
+page = pdf[0]  # 第一页
 bitmap = page.render(
-    scale=2.0,  # Higher resolution
-    rotation=0  # No rotation
+    scale=2.0,  # 更高分辨率
+    rotation=0  # 不旋转
 )
 
-# Convert to PIL Image
+# 转换为 PIL Image
 img = bitmap.to_pil()
 img.save("page_1.png", "PNG")
 
-# Process multiple pages
+# 处理多个页面
 for i, page in enumerate(pdf):
     bitmap = page.render(scale=1.5)
     img = bitmap.to_pil()
@@ -42,10 +44,12 @@ pdf = pdfium.PdfDocument("document.pdf")
 for i, page in enumerate(pdf):
     textpage = page.get_textpage()
     text = textpage.get_text_range()
-    print(f"Page {i+1} text length: {len(text)} chars")
+    print(f"Page {i+1} 文本长度： {len(text)} chars")
 ```
 
 ## JavaScript 库
+
+<a id="pdf-libmit-license"></a>
 
 ### pdf-lib（MIT License）
 
@@ -58,15 +62,15 @@ import { PDFDocument } from 'pdf-lib';
 import fs from 'fs';
 
 async function manipulatePDF() {
-    // Load existing PDF
+    // 加载现有 PDF
     const existingPdfBytes = fs.readFileSync('input.pdf');
     const pdfDoc = await PDFDocument.load(existingPdfBytes);
 
-    // Get page count
+    // 获取页数
     const pageCount = pdfDoc.getPageCount();
     console.log(`Document has ${pageCount} pages`);
 
-    // Add new page
+    // 添加新页面
     const newPage = pdfDoc.addPage([600, 400]);
     newPage.drawText('Added by pdf-lib', {
         x: 100,
@@ -74,7 +78,7 @@ async function manipulatePDF() {
         size: 16
     });
 
-    // Save modified PDF
+    // 保存修改后的 PDF
     const pdfBytes = await pdfDoc.save();
     fs.writeFileSync('modified.pdf', pdfBytes);
 }
@@ -89,15 +93,15 @@ import fs from 'fs';
 async function createPDF() {
     const pdfDoc = await PDFDocument.create();
 
-    // Add fonts
+    // 添加字体
     const helveticaFont = await pdfDoc.embedFont(StandardFonts.Helvetica);
     const helveticaBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
 
-    // Add page
+    // 添加页面
     const page = pdfDoc.addPage([595, 842]); // A4 size
     const { width, height } = page.getSize();
 
-    // Add text with styling
+    // 添加带样式的文本
     page.drawText('Invoice #12345', {
         x: 50,
         y: height - 50,
@@ -106,7 +110,7 @@ async function createPDF() {
         color: rgb(0.2, 0.2, 0.8)
     });
 
-    // Add rectangle (header background)
+    // 添加矩形（页眉背景）
     page.drawRectangle({
         x: 40,
         y: height - 100,
@@ -115,7 +119,7 @@ async function createPDF() {
         color: rgb(0.9, 0.9, 0.9)
     });
 
-    // Add table-like content
+    // 添加类似表格的内容
     const items = [
         ['Item', 'Qty', 'Price', 'Total'],
         ['Widget', '2', '$50', '$100'],
@@ -149,21 +153,21 @@ import { PDFDocument } from 'pdf-lib';
 import fs from 'fs';
 
 async function mergePDFs() {
-    // Create new document
+    // 创建新文档
     const mergedPdf = await PDFDocument.create();
 
-    // Load source PDFs
+    // 加载源 PDF
     const pdf1Bytes = fs.readFileSync('doc1.pdf');
     const pdf2Bytes = fs.readFileSync('doc2.pdf');
 
     const pdf1 = await PDFDocument.load(pdf1Bytes);
     const pdf2 = await PDFDocument.load(pdf2Bytes);
 
-    // Copy pages from first PDF
+    // 从第一个 PDF 复制页面
     const pdf1Pages = await mergedPdf.copyPages(pdf1, pdf1.getPageIndices());
     pdf1Pages.forEach(page => mergedPdf.addPage(page));
 
-    // Copy specific pages from second PDF (pages 0, 2, 4)
+    // 从第二个 PDF 复制指定页面（第 0、2、4 页）
     const pdf2Pages = await mergedPdf.copyPages(pdf2, [0, 2, 4]);
     pdf2Pages.forEach(page => mergedPdf.addPage(page));
 
@@ -171,6 +175,8 @@ async function mergePDFs() {
     fs.writeFileSync('merged.pdf', mergedPdfBytes);
 }
 ```
+
+<a id="pdfjs-distapache-license"></a>
 
 ### pdfjs-dist（Apache License）
 
@@ -181,21 +187,21 @@ PDF.js 是 Mozilla 用于在浏览器中渲染 PDF 的 JavaScript 库。
 ```javascript
 import * as pdfjsLib from 'pdfjs-dist';
 
-// Configure worker (important for performance)
+// 配置 worker（对性能很重要）
 pdfjsLib.GlobalWorkerOptions.workerSrc = './pdf.worker.js';
 
 async function renderPDF() {
-    // Load PDF
+    // 加载 PDF
     const loadingTask = pdfjsLib.getDocument('document.pdf');
     const pdf = await loadingTask.promise;
 
     console.log(`Loaded PDF with ${pdf.numPages} pages`);
 
-    // Get first page
+    // 获取第一页
     const page = await pdf.getPage(1);
     const viewport = page.getViewport({ scale: 1.5 });
 
-    // Render to canvas
+    // 渲染到 canvas
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d');
     canvas.height = viewport.height;
@@ -222,7 +228,7 @@ async function extractText() {
 
     let fullText = '';
 
-    // Extract text from all pages
+    // 从所有页面提取文本
     for (let i = 1; i <= pdf.numPages; i++) {
         const page = await pdf.getPage(i);
         const textContent = await page.getTextContent();
@@ -233,7 +239,7 @@ async function extractText() {
 
         fullText += `\n--- Page ${i} ---\n${pageText}`;
 
-        // Get text with coordinates for advanced processing
+        // 获取带坐标的文本以进行高级处理
         const textWithCoords = textContent.items.map(item => ({
             text: item.str,
             x: item.transform[4],
@@ -272,89 +278,95 @@ async function extractAnnotations() {
 
 ## 命令行进阶操作
 
+<a id="poppler-utils"></a>
+
 ### poppler-utils
 
 #### 提取文本及 bounding box 坐标
 
 ```bash
-# Extract text with bounding box coordinates (essential for structured data)
+# 提取带 bounding box 坐标的文本（对结构化数据至关重要）
 pdftotext -bbox-layout document.pdf output.xml
 
-# The XML output contains precise coordinates for each text element
+# XML 输出包含每个文本元素的精确坐标
 ```
 
 #### 精细控制图片转换
 
 ```bash
-# Convert to PNG images with specific resolution
+# 将页面转换为指定分辨率的 PNG 图片
 pdftoppm -png -r 300 document.pdf output_prefix
 
-# Convert specific page range with high resolution
+# 以高分辨率转换指定页面范围
 pdftoppm -png -r 600 -f 1 -l 3 document.pdf high_res_pages
 
-# Convert to JPEG with quality setting
+# 转换为带质量设置的 JPEG
 pdftoppm -jpeg -jpegopt quality=85 -r 200 document.pdf jpeg_output
 ```
 
 #### 导出嵌入图片
 
 ```bash
-# Extract all embedded images with metadata
+# 提取所有嵌入图片及其元数据
 pdfimages -j -p document.pdf page_images
 
-# List image info without extracting
+# 仅列出图片信息而不提取
 pdfimages -list document.pdf
 
-# Extract images in their original format
+# 以原始格式提取图片
 pdfimages -all document.pdf images/img
 ```
+
+<a id="qpdf"></a>
 
 ### qpdf
 
 #### 组合和重新排列页面
 
 ```bash
-# Split PDF into groups of pages
+# 将 PDF 拆分为多组页面
 qpdf --split-pages=3 input.pdf output_group_%02d.pdf
 
-# Extract specific pages with complex ranges
+# 提取复杂范围的指定页面
 qpdf input.pdf --pages input.pdf 1,3-5,8,10-end -- extracted.pdf
 
-# Merge specific pages from multiple PDFs
+# 合并多个 PDF 中的指定页面
 qpdf --empty --pages doc1.pdf 1-3 doc2.pdf 5-7 doc3.pdf 2,4 -- combined.pdf
 ```
 
 #### 优化和修复 PDF
 
 ```bash
-# Optimize PDF for web (linearize for streaming)
+# 为 Web 优化 PDF（线性化以支持流式）
 qpdf --linearize input.pdf optimized.pdf
 
-# Remove unused objects and compress
+# 删除未使用的对象并压缩
 qpdf --optimize-level=all input.pdf compressed.pdf
 
-# Attempt to repair corrupted PDF structure
+# 尝试修复损坏的 PDF 结构
 qpdf --check input.pdf
 qpdf --fix-qdf damaged.pdf repaired.pdf
 
-# Show detailed PDF structure for debugging
+# 显示详细的 PDF 结构以进行调试
 qpdf --show-all-pages input.pdf > structure.txt
 ```
 
 #### 配置高级加密选项
 
 ```bash
-# Add password protection with specific permissions
+# 添加具有特定权限的密码保护
 qpdf --encrypt user_pass owner_pass 256 --print=none --modify=none -- input.pdf encrypted.pdf
 
-# Check encryption status
+# 检查加密状态
 qpdf --show-encryption encrypted.pdf
 
-# Remove password protection (requires password)
+# 移除密码保护（需要密码）
 qpdf --password=secret123 --decrypt encrypted.pdf decrypted.pdf
 ```
 
 ## Python 进阶操作
+
+<a id="pdfplumber"></a>
 
 ### pdfplumber
 
@@ -366,12 +378,12 @@ import pdfplumber
 with pdfplumber.open("document.pdf") as pdf:
     page = pdf.pages[0]
 
-    # Extract all text with coordinates
+    # 提取带坐标的所有文本
     chars = page.chars
-    for char in chars[:10]:  # First 10 characters
+    for char in chars[:10]:  # 前 10 个字符
         print(f"Char: '{char['text']}' at x:{char['x0']:.1f} y:{char['y0']:.1f}")
 
-    # Extract text by bounding box (left, top, right, bottom)
+    # 按 bounding box 提取文本（左、上、右、下）
     bbox_text = page.within_bbox((100, 100, 400, 200)).extract_text()
 ```
 
@@ -384,7 +396,7 @@ import pandas as pd
 with pdfplumber.open("complex_table.pdf") as pdf:
     page = pdf.pages[0]
 
-    # Extract tables with custom settings for complex layouts
+    # 针对复杂布局使用自定义设置提取表格
     table_settings = {
         "vertical_strategy": "lines",
         "horizontal_strategy": "lines",
@@ -393,10 +405,12 @@ with pdfplumber.open("complex_table.pdf") as pdf:
     }
     tables = page.extract_tables(table_settings)
 
-    # Visual debugging for table extraction
+    # 对表格提取进行可视化调试
     img = page.to_image(resolution=150)
     img.save("debug_layout.png")
 ```
+
+<a id="reportlab"></a>
 
 ### ReportLab
 
@@ -407,23 +421,23 @@ from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib import colors
 
-# Sample data
+# 示例数据
 data = [
     ['Product', 'Q1', 'Q2', 'Q3', 'Q4'],
     ['Widgets', '120', '135', '142', '158'],
     ['Gadgets', '85', '92', '98', '105']
 ]
 
-# Create PDF with table
+# 创建含表格的 PDF
 doc = SimpleDocTemplate("report.pdf")
 elements = []
 
-# Add title
+# 添加标题
 styles = getSampleStyleSheet()
 title = Paragraph("Quarterly Sales Report", styles['Title'])
 elements.append(title)
 
-# Add table with advanced styling
+# 添加带高级样式的表格
 table = Table(data)
 table.setStyle(TableStyle([
     ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
@@ -447,7 +461,7 @@ doc.build(elements)
 #### 方法 1 使用 pdfimages（最快）
 
 ```bash
-# Extract all images with original quality
+# 以原始质量提取所有图片
 pdfimages -all document.pdf images/img
 ```
 
@@ -462,21 +476,21 @@ def extract_figures(pdf_path, output_dir):
     pdf = pdfium.PdfDocument(pdf_path)
 
     for page_num, page in enumerate(pdf):
-        # Render high-resolution page
+        # 渲染高分辨率页面
         bitmap = page.render(scale=3.0)
         img = bitmap.to_pil()
 
-        # Convert to numpy for processing
+        # 转换为 numpy 以进行处理
         img_array = np.array(img)
 
-        # Simple figure detection (non-white regions)
+        # 简单图形检测（非白色区域）
         mask = np.any(img_array != [255, 255, 255], axis=2)
 
-        # Find contours and extract bounding boxes
-        # (This is simplified - real implementation would need more sophisticated detection)
+        # 查找轮廓并提取 bounding box
+        # （此为简化实现——真实实现需要更复杂的检测）
 
-        # Save detected figures
-        # ... implementation depends on specific needs
+        # 保存检测到的图形
+        # ……实现方式取决于具体需求
 ```
 
 ### 批量处理与异常处理
@@ -502,7 +516,7 @@ def batch_process_pdfs(input_dir, operation='merge'):
                     writer.add_page(page)
                 logger.info(f"Processed: {pdf_file}")
             except Exception as e:
-                logger.error(f"Failed to process {pdf_file}: {e}")
+                logger.error(f"处理失败 {pdf_file}: {e}")
                 continue
 
         with open("batch_merged.pdf", "wb") as output:
@@ -519,10 +533,10 @@ def batch_process_pdfs(input_dir, operation='merge'):
                 output_file = pdf_file.replace('.pdf', '.txt')
                 with open(output_file, 'w', encoding='utf-8') as f:
                     f.write(text)
-                logger.info(f"Extracted text from: {pdf_file}")
+                logger.info(f"已从以下文件提取文本： {pdf_file}")
 
             except Exception as e:
-                logger.error(f"Failed to extract text from {pdf_file}: {e}")
+                logger.error(f"无法从以下文件提取文本 {pdf_file}: {e}")
                 continue
 ```
 
@@ -534,7 +548,7 @@ from pypdf import PdfWriter, PdfReader
 reader = PdfReader("input.pdf")
 writer = PdfWriter()
 
-# Crop page (left, bottom, right, top in points)
+# 裁剪页面（左、下、右、上，单位为点）
 page = reader.pages[0]
 page.mediabox.left = 50
 page.mediabox.bottom = 50
@@ -555,7 +569,7 @@ with open("cropped.pdf", "wb") as output:
 - **管理内存。**
 
 ```python
-# Process PDFs in chunks
+# 分块处理 PDF
 def process_large_pdf(pdf_path, chunk_size=10):
     reader = PdfReader(pdf_path)
     total_pages = len(reader.pages)
@@ -567,7 +581,7 @@ def process_large_pdf(pdf_path, chunk_size=10):
         for i in range(start_idx, end_idx):
             writer.add_page(reader.pages[i])
 
-        # Process chunk
+        # 处理每个块
         with open(f"chunk_{start_idx//chunk_size}.pdf", "wb") as output:
             writer.write(output)
 ```
@@ -577,7 +591,7 @@ def process_large_pdf(pdf_path, chunk_size=10):
 ### 加密 PDF
 
 ```python
-# Handle password-protected PDFs
+# 处理受密码保护的 PDF
 from pypdf import PdfReader
 
 try:
@@ -585,13 +599,13 @@ try:
     if reader.is_encrypted:
         reader.decrypt("password")
 except Exception as e:
-    print(f"Failed to decrypt: {e}")
+    print(f"解密失败： {e}")
 ```
 
 ### 损坏的 PDF
 
 ```bash
-# Use qpdf to repair
+# 使用 qpdf 修复
 qpdf --check corrupted.pdf
 qpdf --replace-input corrupted.pdf
 ```
@@ -599,7 +613,7 @@ qpdf --replace-input corrupted.pdf
 ### 文本提取异常
 
 ```python
-# Fallback to OCR for scanned PDFs
+# 对扫描版 PDF 回退到 OCR
 import pytesseract
 from pdf2image import convert_from_path
 
@@ -623,3 +637,5 @@ def extract_text_with_ocr(pdf_path):
 - **pdfjs-dist** 使用 Apache License。
 
 <!-- 本文件基于 Anthropic Skills 进行简体中文翻译及适配。 -->
+
+<!-- 本文件基于 Anthropic Skills 进行简体中文本地化。 -->

@@ -1,7 +1,7 @@
 # 本文件基于 Anthropic Skills 进行简体中文本地化。
 """为 DOCX 文档添加批注。
 
-Accepts either an unpacked directory OR a .docx/.dotx file directly.
+既可以直接接受解包后的目录，也可以直接接受 .docx/.dotx 文件。
 
 Usage:
     # 处理解包目录，直接写入批注相关部件
@@ -12,13 +12,13 @@ Usage:
     python comment.py contract.docx "This cap is too low" -o annotated.docx
     python comment.py contract.docx "Comment" --id 5      # explicit ID
 
-The comment ID is auto-assigned (max existing + 1) unless --id is given.
-Plain text is XML-escaped automatically; if you pass already-escaped text
-(e.g. &amp;, &#x2019;) use --raw to skip escaping.
+除非提供了 --id，否则注释 ID 会自动分配（现有最大值 + 1）。
+纯文本会自动进行 XML 转义；如果你传入的是已转义的文本
+（例如 &amp;、&#x2019;）使用 --raw 可跳过转义。
 
-After running, add markers to word/document.xml so the comment is visible:
+运行后，向 word/document.xml 添加标记，以便批注可见：
   <w:commentRangeStart w:id="N"/>
-  ... commented content ...
+  ……被批注的内容……
   <w:commentRangeEnd w:id="N"/>
   <w:r><w:rPr><w:rStyle w:val="CommentReference"/></w:rPr><w:commentReference w:id="N"/></w:r>
 """

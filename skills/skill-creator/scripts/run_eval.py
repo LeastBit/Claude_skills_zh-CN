@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Run trigger evaluation for a skill description.
+# 本文件基于 Anthropic Skills 进行简体中文本地化。
+"""对技能描述运行触发评测。
 
-Tests whether a skill's description causes Claude to trigger (read the skill)
-for a set of queries. Outputs results as JSON.
+测试技能描述是否会使 Claude 触发（读取该技能），
+针对一组查询。将结果以 JSON 形式输出。
 """
 
 import argparse
@@ -20,10 +21,10 @@ from scripts.utils import parse_skill_md
 
 
 def find_project_root() -> Path:
-    """Find the project root by walking up from cwd looking for .claude/.
+    """从当前工作目录（cwd）向上逐级查找 .claude/，以定位项目根目录。
 
-    Mimics how Claude Code discovers its project root, so the command file
-    we create ends up where claude -p will look for it.
+    模拟 Claude Code 发现其项目根目录的方式，使我们创建的命令文件
+    最终落在 claude -p 会查找的位置。
     """
     current = Path.cwd()
     for parent in [current, *current.parents]:
@@ -40,13 +41,13 @@ def run_single_query(
     project_root: str,
     model: str | None = None,
 ) -> bool:
-    """Run a single query and return whether the skill was triggered.
+    """运行单条查询，并返回该技能是否被触发。
 
-    Creates a command file in .claude/commands/ so it appears in Claude's
-    available_skills list, then runs `claude -p` with the raw query.
-    Uses --include-partial-messages to detect triggering early from
-    stream events (content_block_start) rather than waiting for the
-    full assistant message, which only arrives after tool execution.
+    在 .claude/commands/ 中创建命令文件，使其出现在 Claude 的
+    available_skills 列表中，然后用原始查询运行 `claude -p`。
+    使用 --include-partial-messages 从流事件中提前检测触发，
+    具体是流事件（content_block_start），而不是等待
+    完整的助手消息，后者只有在工具执行完成后才会到达。
     """
     unique_id = uuid.uuid4().hex[:8]
     clean_name = f"{skill_name}-skill-{unique_id}"
@@ -55,7 +56,7 @@ def run_single_query(
 
     try:
         project_commands_dir.mkdir(parents=True, exist_ok=True)
-        # Use YAML block scalar to avoid breaking on quotes in description
+        # 使用 YAML 块标量，避免因描述中的引号而出错
         indented_desc = "\n  ".join(skill_description.split("\n"))
         command_content = (
             f"---\n"
@@ -77,9 +78,9 @@ def run_single_query(
         if model:
             cmd.extend(["--model", model])
 
-        # Remove CLAUDECODE env var to allow nesting claude -p inside a
-        # Claude Code session. The guard is for interactive terminal conflicts;
-        # programmatic subprocess usage is safe.
+        # 移除 CLAUDECODE 环境变量，以便在 Claude Code 会话中嵌套运行
+        # claude -p。该防护针对的是交互式终端冲突；
+        # 以编程方式使用子进程是安全的。
         env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
 
         process = subprocess.Popen(
@@ -93,7 +94,7 @@ def run_single_query(
         triggered = False
         start_time = time.time()
         buffer = ""
-        # Track state for stream event detection
+        # 跟踪用于流事件检测的状态
         pending_tool_name = None
         accumulated_json = ""
 
@@ -125,7 +126,7 @@ def run_single_query(
                     except json.JSONDecodeError:
                         continue
 
-                    # Early detection via stream events
+                    # 通过流事件进行提前检测
                     if event.get("type") == "stream_event":
                         se = event.get("event", {})
                         se_type = se.get("type", "")
@@ -153,7 +154,7 @@ def run_single_query(
                             if se_type == "message_stop":
                                 return False
 
-                    # Fallback: full assistant message
+                    # 回退方案：完整的助手消息
                     elif event.get("type") == "assistant":
                         message = event.get("message", {})
                         for content_item in message.get("content", []):
@@ -170,7 +171,7 @@ def run_single_query(
                     elif event.get("type") == "result":
                         return triggered
         finally:
-            # Clean up process on any exit path (return, exception, timeout)
+            # 在任何退出路径（返回、异常、超时）上清理进程
             if process.poll() is None:
                 process.kill()
                 process.wait()
@@ -192,7 +193,7 @@ def run_eval(
     trigger_threshold: float = 0.5,
     model: str | None = None,
 ) -> dict:
-    """Run the full eval set and return results."""
+    """运行完整评测集并返回结果。"""
     results = []
 
     with ProcessPoolExecutor(max_workers=num_workers) as executor:
@@ -221,7 +222,7 @@ def run_eval(
             try:
                 query_triggers[query].append(future.result())
             except Exception as e:
-                print(f"Warning: query failed: {e}", file=sys.stderr)
+                print(f"警告：查询失败： {e}", file=sys.stderr)
                 query_triggers[query].append(False)
 
     for query, triggers in query_triggers.items():
@@ -257,23 +258,23 @@ def run_eval(
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Run trigger evaluation for a skill description")
-    parser.add_argument("--eval-set", required=True, help="Path to eval set JSON file")
-    parser.add_argument("--skill-path", required=True, help="Path to skill directory")
-    parser.add_argument("--description", default=None, help="Override description to test")
-    parser.add_argument("--num-workers", type=int, default=10, help="Number of parallel workers")
-    parser.add_argument("--timeout", type=int, default=30, help="Timeout per query in seconds")
-    parser.add_argument("--runs-per-query", type=int, default=3, help="Number of runs per query")
-    parser.add_argument("--trigger-threshold", type=float, default=0.5, help="Trigger rate threshold")
-    parser.add_argument("--model", default=None, help="Model to use for claude -p (default: user's configured model)")
-    parser.add_argument("--verbose", action="store_true", help="Print progress to stderr")
+    parser = argparse.ArgumentParser(description='对技能描述运行触发评测')
+    parser.add_argument("--eval-set", required=True, help='评测集 JSON 文件的路径')
+    parser.add_argument("--skill-path", required=True, help='技能目录的路径')
+    parser.add_argument("--description", default=None, help='用于测试的覆盖描述')
+    parser.add_argument("--num-workers", type=int, default=10, help='并行工作进程数')
+    parser.add_argument("--timeout", type=int, default=30, help='每条查询的超时时间（秒）')
+    parser.add_argument("--runs-per-query", type=int, default=3, help='每条查询的运行次数')
+    parser.add_argument("--trigger-threshold", type=float, default=0.5, help='触发率阈值')
+    parser.add_argument("--model", default=None, help='用于 claude -p 的模型（默认：用户配置的模型）')
+    parser.add_argument("--verbose", action="store_true", help='将进度打印到 stderr')
     args = parser.parse_args()
 
     eval_set = json.loads(Path(args.eval_set).read_text())
     skill_path = Path(args.skill_path)
 
     if not (skill_path / "SKILL.md").exists():
-        print(f"Error: No SKILL.md found at {skill_path}", file=sys.stderr)
+        print(f"错误：未在以下位置找到 SKILL.md {skill_path}", file=sys.stderr)
         sys.exit(1)
 
     name, original_description, content = parse_skill_md(skill_path)

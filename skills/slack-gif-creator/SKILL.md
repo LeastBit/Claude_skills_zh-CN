@@ -110,6 +110,8 @@ draw.rectangle([x1, y1, x2, y2], fill=(r, g, b), outline=(r, g, b), width=3)
 
 ## 可用工具
 
+<a id="gifbuilder-coregif_builder"></a>
+
 ### GIFBuilder (`core.gif_builder`)
 组装帧并为 Slack 优化：
 ```python
@@ -252,3 +254,5 @@ builder.save(
 ```bash
 pip install pillow imageio numpy
 ```
+
+<!-- 本文件基于 Anthropic Skills 进行简体中文本地化。 -->

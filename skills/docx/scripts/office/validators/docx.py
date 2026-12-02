@@ -1,5 +1,6 @@
+# 本文件基于 Anthropic Skills 进行简体中文本地化。
 """
-Validator for Word document XML files against XSD schemas.
+用于根据 XSD schema 校验 Word 文档 XML 文件的校验器。
 """
 
 import random
@@ -107,13 +108,13 @@ class DOCXSchemaValidator(BaseSchemaValidator):
                 )
 
         if errors:
-            print(f"FAILED - Found {len(errors)} whitespace preservation violations:")
+            print(f"失败 - 发现 {len(errors)} 空白保留违规项：")
             for error in errors:
                 print(error)
             return False
         else:
             if self.verbose:
-                print("PASSED - All whitespace is properly preserved")
+                print('通过 - 所有空白均已正确保留')
             return True
 
     def validate_deletions(self):
@@ -158,13 +159,13 @@ class DOCXSchemaValidator(BaseSchemaValidator):
                 )
 
         if errors:
-            print(f"FAILED - Found {len(errors)} deletion validation violations:")
+            print(f"失败 - 发现 {len(errors)} 删除验证违规项：")
             for error in errors:
                 print(error)
             return False
         else:
             if self.verbose:
-                print("PASSED - No w:t elements found within w:del elements")
+                print('通过 - 在 w:del 元素中未发现 w:t 元素')
             return True
 
     def count_paragraphs_in_unpacked(self):
@@ -179,7 +180,7 @@ class DOCXSchemaValidator(BaseSchemaValidator):
                 paragraphs = root.findall(f".//{{{self.WORD_2006_NAMESPACE}}}p")
                 count = len(paragraphs)
             except Exception as e:
-                print(f"Error counting paragraphs in unpacked document: {e}")
+                print(f"统计解包文档中的段落数时出错： {e}")
 
         return count
 
@@ -202,7 +203,7 @@ class DOCXSchemaValidator(BaseSchemaValidator):
                 count = len(paragraphs)
 
         except Exception as e:
-            print(f"Error counting paragraphs in original document: {e}")
+            print(f"统计原始文档中的段落数时出错： {e}")
 
         return count
 
@@ -238,13 +239,13 @@ class DOCXSchemaValidator(BaseSchemaValidator):
                 )
 
         if errors:
-            print(f"FAILED - Found {len(errors)} insertion validation violations:")
+            print(f"失败 - 发现 {len(errors)} 插入验证违规项：")
             for error in errors:
                 print(error)
             return False
         else:
             if self.verbose:
-                print("PASSED - No w:delText elements within w:ins elements")
+                print('通过 - w:ins 元素中不存在 w:delText 元素')
             return True
 
     def compare_paragraph_counts(self):
@@ -312,11 +313,11 @@ class DOCXSchemaValidator(BaseSchemaValidator):
                 continue
 
         if errors:
-            print(f"FAILED - {len(errors)} ID constraint violations:")
+            print(f"FAILED - {len(errors)} ID 约束违规项：")
             for e in errors:
                 print(one_line(e, 300))
         elif self.verbose:
-            print("PASSED - All paraId/durableId values within constraints")
+            print('通过 - 所有 paraId/durableId 值均在约束范围内')
         return not errors
 
     def _repeated_style_ids(self, styles_root) -> set[str]:
@@ -359,11 +360,11 @@ class DOCXSchemaValidator(BaseSchemaValidator):
             )
 
         if errors:
-            print(f"FAILED - Found {len(errors)} style id(s) defined more than once:")
+            print(f"失败 - 发现 {len(errors)} 样式 ID 被多次定义：")
             for error in errors:
                 print(one_line(error, 300))
         elif self.verbose:
-            print("PASSED - The edit defined no style id a second time")
+            print('通过 - 该编辑未第二次定义任何 style id')
         return not errors
 
     def validate_comment_markers(self):
@@ -379,7 +380,7 @@ class DOCXSchemaValidator(BaseSchemaValidator):
 
         if not document_xml:
             if self.verbose:
-                print("PASSED - No document.xml found (skipping comment validation)")
+                print('通过 - 未找到 document.xml（跳过批注校验）')
             return True
 
         try:
@@ -445,13 +446,13 @@ class DOCXSchemaValidator(BaseSchemaValidator):
             errors.append(f"  Error parsing XML: {e}")
 
         if errors:
-            print(f"FAILED - {len(errors)} comment marker violations:")
+            print(f"FAILED - {len(errors)} 批注标记违规项：")
             for error in errors:
                 print(error)
             return False
         else:
             if self.verbose:
-                print("PASSED - All comment markers properly paired")
+                print('通过 - 所有批注标记均已正确配对')
             return True
 
     def repair(self) -> int:

@@ -6,14 +6,14 @@
 Example:
     python clean.py unpacked/
 
-This script removes:
-- Orphaned slides (not in sldIdLst) and their relationships
-- [trash] directory (unreferenced files)
-- Orphaned .rels files for deleted resources
-- Unreferenced media, embeddings, charts, diagrams, drawings, ink files
-- Unreferenced theme files
-- Unreferenced notes slides
-- Content-Type overrides for deleted files
+此脚本会删除：
+- 孤立的幻灯片（不在 sldIdLst 中）及其关系
+- [trash] 目录（未引用的文件）
+- 已删除资源对应的孤立 .rels 文件
+- 未被引用的媒体、嵌入对象、图表、示意图、绘图和墨迹文件
+- 未被引用的主题文件
+- 未被引用的备注幻灯片
+- 已删除文件对应的 Content-Type 覆盖项
 """
 
 import posixpath

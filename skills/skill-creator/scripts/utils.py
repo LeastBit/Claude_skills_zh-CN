@@ -1,11 +1,12 @@
-"""Shared utilities for skill-creator scripts."""
+# 本文件基于 Anthropic Skills 进行简体中文本地化。
+"""skill-creator 脚本共用的工具。"""
 
 from pathlib import Path
 
 
 
 def parse_skill_md(skill_path: Path) -> tuple[str, str, str]:
-    """Parse a SKILL.md file, returning (name, description, full_content)."""
+    """解析 SKILL.md 文件，返回 (name, description, full_content)。"""
     content = (skill_path / "SKILL.md").read_text()
     lines = content.split("\n")
 
@@ -31,7 +32,7 @@ def parse_skill_md(skill_path: Path) -> tuple[str, str, str]:
             name = line[len("name:"):].strip().strip('"').strip("'")
         elif line.startswith("description:"):
             value = line[len("description:"):].strip()
-            # Handle YAML multiline indicators (>, |, >-, |-)
+            # 处理 YAML 多行指示符（>, |, >-, |-）
             if value in (">", "|", ">-", "|-"):
                 continuation_lines: list[str] = []
                 i += 1

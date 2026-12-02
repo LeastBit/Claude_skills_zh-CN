@@ -1,8 +1,9 @@
-"""Find the slide-XML defects known or predicted to make PowerPoint refuse or repair the file.
+# 本文件基于 Anthropic Skills 进行简体中文本地化。
+"""查找已知或预计会导致 PowerPoint 拒绝该文件或对其进行修复的幻灯片 XML 缺陷。
 
-Schema errors are picked by a denylist over lxml's messages, so an unrecognised
-error class is a miss rather than a false alarm. Animations that name a shape
-the slide no longer has are found by reading the part.
+schema 错误是通过对 lxml 的消息应用拒绝列表来筛选的，因此未识别的
+错误类别属于漏报，而不是误报。对于那些引用了幻灯片已不再包含的形状的动画，可以通过读取该部件来发现。
+对于那些引用了幻灯片已不再包含的形状的动画，可以通过读取该部件来发现。
 """
 
 

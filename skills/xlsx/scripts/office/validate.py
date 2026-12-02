@@ -91,12 +91,7 @@ def main():
     parser.add_argument(
         "--author",
         default=None,
-        help="The name you are redlining under. Passing it turns on the "
-        "tracked-change check: any text differing from --original without a "
-        "<w:ins>/<w:del> recording it is reported. Untracked edits carry no "
-        "author, so the check covers them whoever made them — the name marks "
-        "the run as redlining work and is not used to filter. Requires "
-        "--original; docx only.",
+        help='你进行修订时所使用的姓名。传入该姓名会启用修订跟踪检查：任何与 --original 不同、且没有 <w:ins>/<w:del> 记录该变更的文本都会被报告。未跟踪的编辑不携带作者信息，因此无论这些编辑由谁做出，该检查都会覆盖它们——姓名仅用于将本次运行标记为修订工作，不用于筛选。需要 --original；仅支持 docx。',
     )
     args = parser.parse_args()
 
@@ -149,8 +144,7 @@ def main():
                 )
             elif original_file and _has_tracked_changes(unpacked_dir):
                 print(
-                    "Note: this document has tracked changes; they were not "
-                    "checked against the original (pass --author to check)."
+                    '注意：此文档包含修订记录；未对照原始文档检查这些修订（传入 --author 可进行检查）。'
                 )
         case "pptx":
             validators = [
@@ -159,7 +153,7 @@ def main():
         case "xlsx":
             exts = ", ".join(k for k, v in sorted(OOXML_FAMILY.items()) if v == "xlsx")
             print(
-                f"No XSD schema validation is performed for xlsx-family files ({exts}). "
+                f"不会对 xlsx 系列文件执行 XSD schema 验证（{exts}). "
                 "For formula-error checking, use scripts/recalc.py instead."
             )
             sys.exit(0)
@@ -184,23 +178,23 @@ def main():
                     left.append(f"{total_repairs} repair(s) not saved")
                 if folders:
                     left.append(f"{_count(folders)} in its ZIP")
-                print(f"Could not write {packed_file} ({e.strerror or e}): it is as it was, "
-                      f"with {' and '.join(left)}. Run --auto-repair on a copy in a folder "
+                print(f"无法写入 {packed_file} ({e.strerror or e}): 它保持原样， "
+                      f"with {' and '.join(left)}。请在文件夹中的副本上运行 --auto-repair "
                       "you can write to.")
             else:
                 if folders:
-                    print(f"Removed {_count(folders)} from the ZIP")
+                    print(f"Removed {_count(folders)} 从 ZIP 中")
                 print(f"修复后的文件已写入 {packed_file}")
     elif folders:
         print(
-            f"Note: {_count(folders)} in the ZIP. Such files have failed to open or co-edit "
-            f"through a cloud service. Remove them: zip -dq {_as_argument(packed_file)} '*/'"
+            f"Note: {_count(folders)} 在 ZIP 中。此类文件曾无法打开或协同编辑 "
+            f"通过云服务。请删除它们：zip -dq {_as_argument(packed_file)} '*/'"
         )
 
     success = all([v.validate() for v in validators])
 
     if unsaved_repairs:
-        print(f"FAILED - {packed_file} was not rewritten and still has the {unsaved_repairs} "
+        print(f"FAILED - {packed_file} 未被重写，仍带有 {unsaved_repairs} "
               "issue(s) repaired above; the checks ran on a repaired copy")
         success = False
 
@@ -208,7 +202,7 @@ def main():
         temp_dir_ctx.cleanup()
 
     if success:
-        print("All validations PASSED!")
+        print('所有验证均已通过！')
 
     sys.exit(0 if success else 1)
 

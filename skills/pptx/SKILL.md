@@ -199,3 +199,5 @@ ls -1 "$PWD"/slide-*.jpg
 `pptxgenjs`（预装）、`python-pptx`、`Pillow`、`defusedxml`、`lxml`、LibreOffice（使用 `scripts/office/soffice.py`）和 Poppler 的 `pdftoppm`。
 
 <!-- 本文件基于 Anthropic Skills 进行简体中文翻译及适配。 -->
+
+<!-- 本文件基于 Anthropic Skills 进行简体中文本地化。 -->

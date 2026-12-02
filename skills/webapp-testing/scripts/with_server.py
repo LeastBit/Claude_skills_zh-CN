@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# 本文件基于 Anthropic Skills 进行简体中文本地化。
 """
 启动一个或多个服务器，等待它们就绪，运行一个命令，然后进行清理。
 
@@ -9,8 +10,8 @@
 
     # 多个服务器
     python scripts/with_server.py \
-      --server "cd backend && python server.py" --port 3000 \
-      --server "cd frontend && npm run dev" --port 5173 \
+      --server "cd backend && python server.py" --port 3000 \\
+      --server "cd frontend && npm run dev" --port 5173 \\
       -- python test.py
 """
 

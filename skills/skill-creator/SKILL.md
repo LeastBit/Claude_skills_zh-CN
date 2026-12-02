@@ -46,21 +46,19 @@ cloud-deploy/
 输出格式可如下定义。
 
 ```markdown
-## Report structure
-ALWAYS use this exact template:
-# [Title]
-## Executive summary
-## Key findings
-## Recommendations
+## 报告结构
+务必使用这个确切的模板：
+# [标题]
+## 执行摘要
+## 关键发现
+## 建议
 ```
 
 示例可如下组织。
 
 ```markdown
-## Commit message format
-**Example 1:**
-Input: Added user authentication with JWT tokens
-Output: feat(auth): implement JWT-based authentication
+## 提交信息格式
+**示例 1：** 输入：使用 JWT 令牌添加了用户身份验证 输出：feat(auth): implement JWT-based authentication
 ```
 
 ### 准备测试用例
@@ -255,3 +253,5 @@ python -m scripts.package_skill <path/to/skill-folder>
 如有任务列表，记录起草、运行用例、创建 evals JSON 与使用 `eval-viewer/generate_review.py` 供用户评审、依据反馈迭代和打包等步骤。
 
 <!-- 本文件基于 Anthropic Skills 进行简体中文翻译及适配。 -->
+
+<!-- 本文件基于 Anthropic Skills 进行简体中文本地化。 -->

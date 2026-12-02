@@ -42,14 +42,14 @@ def should_exclude(rel_path: Path) -> bool:
 
 def package_skill(skill_path, output_dir=None):
     """
-    Package a skill folder into a .skill file.
+    将 skill 文件夹打包为 .skill 文件。
 
     Args:
-        skill_path: Path to the skill folder
-        output_dir: Optional output directory for the .skill file (defaults to current directory)
+        skill 文件夹的路径
+        output_dir：.skill 文件的可选输出目录（默认为当前目录）
 
     Returns:
-        Path to the created .skill file, or None if error
+        创建的 .skill 文件的路径；若出错则为 None
     """
     skill_path = Path(skill_path).resolve()
 
@@ -113,8 +113,8 @@ def main():
     if len(sys.argv) < 2:
         print("用法：python -m scripts.package_skill <path/to/skill-folder> [output-directory]")
         print("\n示例：")
-        print("  python -m scripts.package_skill skills/public/my-skill")
-        print("  python -m scripts.package_skill skills/public/my-skill ./dist")
+        print('  python -m scripts.package_skill skills/public/my-skill')
+        print('  python -m scripts.package_skill skills/public/my-skill ./dist')
         sys.exit(1)
 
     skill_path = sys.argv[1]

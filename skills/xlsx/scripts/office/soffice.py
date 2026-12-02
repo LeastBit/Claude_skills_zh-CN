@@ -1,18 +1,19 @@
+# 本文件基于 Anthropic Skills 进行简体中文本地化。
 """
-Helper for running LibreOffice (soffice) in environments where AF_UNIX
-sockets may be blocked (e.g., sandboxed VMs).  Detects the restriction
-at runtime and applies an LD_PRELOAD shim if needed.
+用于在 AF_UNIX 环境中运行 LibreOffice (soffice) 的辅助工具
+套接字可能被阻止（例如在沙箱化虚拟机中）。检测该限制
+在运行时，并在需要时应用 LD_PRELOAD shim。
 
 Usage:
     from office.soffice import run_soffice
 
     result = run_soffice(["--headless", "--convert-to", "pdf", "input.docx"])
 
-Call soffice through run_soffice, not through subprocess with get_soffice_env():
-the env dict carries the shim but names no user profile, and a non-root sandbox
-cannot bootstrap the default one -- soffice aborts with "User installation could
-not be completed" and converts nothing. get_soffice_env() stays public for the
-callers that build their own argv (they must pass -env:UserInstallation too).
+请通过 run_soffice 调用 soffice，而不要通过 subprocess 配合 get_soffice_env() 调用：
+env dict 携带了 shim，但未指定任何用户 profile，且为非 root 沙箱
+无法引导默认的安装环境——soffice 会中止并报错“User installation could”
+无法完成”，并且不转换任何内容。get_soffice_env() 保持公开，以供
+自行构建 argv 的调用方（它们也必须传入 -env:UserInstallation）。
 """
 
 from __future__ import annotations

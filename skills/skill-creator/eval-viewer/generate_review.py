@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Generate and serve a review page for eval results.
+# 本文件基于 Anthropic Skills 进行简体中文本地化。
+"""生成评测结果的评审页面并提供访问。
 
-Reads the workspace directory, discovers runs (directories with outputs/),
-embeds all output data into a self-contained HTML page, and serves it via
-a tiny HTTP server. Feedback auto-saves to feedback.json in the workspace.
+读取工作区目录，发现运行记录（即包含 outputs/ 的目录），
+将所有输出数据嵌入一个自包含的 HTML 页面，并通过
+一个小型 HTTP 服务器提供访问。反馈会自动保存到工作区中的 feedback.json。
 
 Usage:
     python generate_review.py <workspace-path> [--port PORT] [--skill-name NAME]
     python generate_review.py <workspace-path> --previous-feedback /path/to/old/feedback.json
 
-No dependencies beyond the Python stdlib are required.
+除 Python 标准库外，无需任何依赖。
 """
 
 import argparse
@@ -27,20 +28,20 @@ from functools import partial
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 
-# Files to exclude from output listings
+# 要从输出列表中排除的文件
 METADATA_FILES = {"transcript.md", "user_notes.md", "metrics.json"}
 
-# Extensions we render as inline text
+# 以内联文本形式呈现的扩展名
 TEXT_EXTENSIONS = {
     ".txt", ".md", ".json", ".csv", ".py", ".js", ".ts", ".tsx", ".jsx",
     ".yaml", ".yml", ".xml", ".html", ".css", ".sh", ".rb", ".go", ".rs",
     ".java", ".c", ".cpp", ".h", ".hpp", ".sql", ".r", ".toml",
 }
 
-# Extensions we render as inline images
+# 以内联图片形式呈现的扩展名
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp"}
 
-# MIME type overrides for common types
+# 常见 MIME 类型的覆盖设置
 MIME_OVERRIDES = {
     ".svg": "image/svg+xml",
     ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -58,7 +59,7 @@ def get_mime_type(path: Path) -> str:
 
 
 def find_runs(workspace: Path) -> list[dict]:
-    """Recursively find directories that contain an outputs/ subdirectory."""
+    """递归查找包含 outputs/ 子目录的目录。"""
     runs: list[dict] = []
     _find_runs_recursive(workspace, workspace, runs)
     runs.sort(key=lambda r: (r.get("eval_id", float("inf")), r["id"]))
@@ -83,7 +84,7 @@ def _find_runs_recursive(root: Path, current: Path, runs: list[dict]) -> None:
 
 
 def build_run(root: Path, run_dir: Path) -> dict | None:
-    """Build a run dict with prompt, outputs, and grading data."""
+    """构建一个包含提示词、输出和评分数据的运行记录字典。"""
     prompt = ""
     eval_id = None
 
@@ -99,7 +100,7 @@ def build_run(root: Path, run_dir: Path) -> dict | None:
             if prompt:
                 break
 
-    # Fall back to transcript.md
+    # 回退到 transcript.md
     if not prompt:
         for candidate in [run_dir / "transcript.md", run_dir / "outputs" / "transcript.md"]:
             if candidate.exists():
@@ -118,7 +119,7 @@ def build_run(root: Path, run_dir: Path) -> dict | None:
 
     run_id = str(run_dir.relative_to(root)).replace("/", "-").replace("\\", "-")
 
-    # Collect output files
+    # 收集输出文件
     outputs_dir = run_dir / "outputs"
     output_files: list[dict] = []
     if outputs_dir.is_dir():
@@ -126,7 +127,7 @@ def build_run(root: Path, run_dir: Path) -> dict | None:
             if f.is_file() and f.name not in METADATA_FILES:
                 output_files.append(embed_file(f))
 
-    # Load grading if present
+    # 如果存在评分数据，则加载
     grading = None
     for candidate in [run_dir / "grading.json", run_dir.parent / "grading.json"]:
         if candidate.exists():
@@ -147,7 +148,7 @@ def build_run(root: Path, run_dir: Path) -> dict | None:
 
 
 def embed_file(path: Path) -> dict:
-    """Read a file and return an embedded representation."""
+    """读取文件并返回其嵌入表示。"""
     ext = path.suffix.lower()
     mime = get_mime_type(path)
 
@@ -196,7 +197,7 @@ def embed_file(path: Path) -> dict:
             "data_b64": b64,
         }
     else:
-        # Binary / unknown — base64 download link
+        # 二进制 / 未知类型 — base64 下载链接
         try:
             raw = path.read_bytes()
             b64 = base64.b64encode(raw).decode("ascii")
@@ -211,13 +212,13 @@ def embed_file(path: Path) -> dict:
 
 
 def load_previous_iteration(workspace: Path) -> dict[str, dict]:
-    """Load previous iteration's feedback and outputs.
+    """加载上一轮迭代的反馈和输出。
 
-    Returns a map of run_id -> {"feedback": str, "outputs": list[dict]}.
+    返回 run_id -> {"feedback": str, "outputs": list[dict]} 的映射。
     """
     result: dict[str, dict] = {}
 
-    # Load feedback
+    # 加载反馈
     feedback_map: dict[str, str] = {}
     feedback_path = workspace / "feedback.json"
     if feedback_path.exists():
@@ -231,7 +232,7 @@ def load_previous_iteration(workspace: Path) -> dict[str, dict]:
         except (json.JSONDecodeError, OSError, KeyError):
             pass
 
-    # Load runs (to get outputs)
+    # 加载运行记录（以获取输出）
     prev_runs = find_runs(workspace)
     for run in prev_runs:
         result[run["id"]] = {
@@ -239,7 +240,7 @@ def load_previous_iteration(workspace: Path) -> dict[str, dict]:
             "outputs": run.get("outputs", []),
         }
 
-    # Also add feedback for run_ids that had feedback but no matching run
+    # 同时为那些有反馈但没有匹配运行记录的 run_id 添加反馈
     for run_id, fb in feedback_map.items():
         if run_id not in result:
             result[run_id] = {"feedback": fb, "outputs": []}
@@ -253,11 +254,11 @@ def generate_html(
     previous: dict[str, dict] | None = None,
     benchmark: dict | None = None,
 ) -> str:
-    """Generate the complete standalone HTML page with embedded data."""
+    """生成包含嵌入数据的完整独立 HTML 页面。"""
     template_path = Path(__file__).parent / "viewer.html"
     template = template_path.read_text()
 
-    # Build previous_feedback and previous_outputs maps for the template
+    # 为模板构建 previous_feedback 和 previous_outputs 映射
     previous_feedback: dict[str, str] = {}
     previous_outputs: dict[str, list[dict]] = {}
     if previous:
@@ -282,11 +283,11 @@ def generate_html(
 
 
 # ---------------------------------------------------------------------------
-# HTTP server (stdlib only, zero dependencies)
+# HTTP 服务器（仅使用标准库，零依赖）
 # ---------------------------------------------------------------------------
 
 def _kill_port(port: int) -> None:
-    """Kill any process listening on the given port."""
+    """终止监听指定端口的任何进程。"""
     try:
         result = subprocess.run(
             ["lsof", "-ti", f":{port}"],
@@ -303,13 +304,13 @@ def _kill_port(port: int) -> None:
     except subprocess.TimeoutExpired:
         pass
     except FileNotFoundError:
-        print("Note: lsof not found, cannot check if port is in use", file=sys.stderr)
+        print('注意：未找到 lsof，无法检查端口是否被占用', file=sys.stderr)
 
 class ReviewHandler(BaseHTTPRequestHandler):
-    """Serves the review HTML and handles feedback saves.
+    """负责提供评审 HTML 页面并处理反馈保存。
 
-    Regenerates the HTML on each page load so that refreshing the browser
-    picks up new eval outputs without restarting the server.
+    每次页面加载时重新生成 HTML，以便刷新浏览器
+    无需重启服务器即可获取新的评测输出。
     """
 
     def __init__(
@@ -331,7 +332,7 @@ class ReviewHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         if self.path == "/" or self.path == "/index.html":
-            # Regenerate HTML on each request (re-scans workspace for new outputs)
+            # 每次请求时重新生成 HTML（重新扫描工作区以获取新输出）
             runs = find_runs(self.workspace)
             benchmark = None
             if self.benchmark_path and self.benchmark_path.exists():
@@ -380,37 +381,37 @@ class ReviewHandler(BaseHTTPRequestHandler):
             self.send_error(404)
 
     def log_message(self, format: str, *args: object) -> None:
-        # Suppress request logging to keep terminal clean
+        # 关闭请求日志记录以保持终端整洁
         pass
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Generate and serve eval review")
-    parser.add_argument("workspace", type=Path, help="Path to workspace directory")
-    parser.add_argument("--port", "-p", type=int, default=3117, help="Server port (default: 3117)")
-    parser.add_argument("--skill-name", "-n", type=str, default=None, help="Skill name for header")
+    parser = argparse.ArgumentParser(description='生成并提供评测评审页面')
+    parser.add_argument("workspace", type=Path, help='工作区目录的路径')
+    parser.add_argument("--port", "-p", type=int, default=3117, help='服务器端口（默认：3117）')
+    parser.add_argument("--skill-name", "-n", type=str, default=None, help='用于页眉的技能名称')
     parser.add_argument(
         "--previous-workspace", type=Path, default=None,
-        help="Path to previous iteration's workspace (shows old outputs and feedback as context)",
+        help='上一轮迭代工作区的路径（将旧输出和反馈作为上下文显示）',
     )
     parser.add_argument(
         "--benchmark", type=Path, default=None,
-        help="Path to benchmark.json to show in the Benchmark tab",
+        help='要在 Benchmark 标签页中显示的 benchmark.json 路径',
     )
     parser.add_argument(
         "--static", "-s", type=Path, default=None,
-        help="Write standalone HTML to this path instead of starting a server",
+        help='将独立 HTML 写入此路径，而不是启动服务器',
     )
     args = parser.parse_args()
 
     workspace = args.workspace.resolve()
     if not workspace.is_dir():
-        print(f"Error: {workspace} is not a directory", file=sys.stderr)
+        print(f"Error: {workspace} 不是目录", file=sys.stderr)
         sys.exit(1)
 
     runs = find_runs(workspace)
     if not runs:
-        print(f"No runs found in {workspace}", file=sys.stderr)
+        print(f"在以下位置未找到任何运行记录： {workspace}", file=sys.stderr)
         sys.exit(1)
 
     skill_name = args.skill_name or workspace.name.replace("-workspace", "")
@@ -435,14 +436,14 @@ def main() -> None:
         print(f"\n  Static viewer written to: {args.static}\n")
         sys.exit(0)
 
-    # Kill any existing process on the target port
+    # 终止目标端口上已有的任何进程
     port = args.port
     _kill_port(port)
     handler = partial(ReviewHandler, workspace, skill_name, feedback_path, previous, benchmark_path)
     try:
         server = HTTPServer(("127.0.0.1", port), handler)
     except OSError:
-        # Port still in use after kill attempt — find a free one
+        # 尝试终止后端口仍被占用 — 找一个空闲端口
         server = HTTPServer(("127.0.0.1", 0), handler)
         port = server.server_address[1]
 

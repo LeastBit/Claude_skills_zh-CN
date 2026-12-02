@@ -1,19 +1,19 @@
 # 本文件基于 Anthropic Skills 进行简体中文本地化。
 """在 PPTX 中复制现有幻灯片，或基于版式新建一页。
 
-Does all of the package bookkeeping, so the deck stays valid:
-  - writes the new ppt/slides/slideN.xml (and its .rels, minus any
-    notesSlide reference, so the source's speaker notes aren't shared)
-  - registers it in [Content_Types].xml
-  - adds a slide relationship with a fresh rId to presentation.xml.rels
-  - inserts <p:sldId id="..." r:id="..."/> with a fresh id into
-    <p:sldIdLst> — at the end, or after --after SLIDE
-  - counts the new slide in docProps/app.xml
+完成所有包内簿记工作，使演示文稿保持有效：
+  - 写入新的 ppt/slides/slideN.xml（及其 .rels，但不含任何
+    notesSlide 引用，以免共享源文件的演讲者备注）
+  - 在 [Content_Types].xml 中注册它
+  - 向 presentation.xml.rels 添加一条带新 rId 的幻灯片关系
+  - 将带有新 id 的 <p:sldId id="..." r:id="..."/> 插入
+    <p:sldIdLst> —— 插入到末尾，或插入到第 --after 张幻灯片之后
+  - 在 docProps/app.xml 中统计新幻灯片
 
-Works on an unpacked directory (during an editing session) or directly on a
-.pptx/.potx file (extracted to a temp dir, then rezipped atomically; the
-temp dir is discarded, so unpack the output if you still need to edit the
-new slide's content).
+可作用于已解包的目录（编辑会话期间），也可直接作用于
+.pptx/.potx 文件（先解压到临时目录，再原子地重新打包；
+临时目录会被丢弃，因此若仍需编辑
+新幻灯片的内容，请解包输出文件）。
 
 Usage:
     python add_slide.py unpacked/ slide2.xml                 # duplicate slide2
@@ -22,8 +22,8 @@ Usage:
     python add_slide.py deck.pptx slide2.xml                 # rewrite deck.pptx in place
     python add_slide.py deck.pptx slide2.xml -o out.pptx
 
-A duplicated slide still holds the source's content: edit ppt/slides/slideN.xml
-(printed on success) to change it. To list layouts: ls <dir>/ppt/slideLayouts/
+复制出的幻灯片仍保留源文件的内容：请编辑 ppt/slides/slideN.xml
+（成功时会打印其路径）来修改它。要列出布局：ls <dir>/ppt/slideLayouts/
 """
 
 import argparse
@@ -159,8 +159,8 @@ def duplicate_slide(unpacked_dir: Path, source: str, after: str | None = None) -
     _register_slide(unpacked_dir, dest, source, after_rid)
     if shared_parts:
         print(
-            f"Note: {dest} shares its {', '.join(shared_parts)} part(s) with {source} "
-            f"(they are referenced, not copied) — editing those parts changes both slides"
+            f"Note: {dest} 共享其 {', '.join(shared_parts)} 部分与 {source} "
+            f"（这些部分是被引用而非复制）——编辑这些部分会同时改变两张幻灯片"
         )
     return dest
 
@@ -236,10 +236,10 @@ def _register_slide(unpacked_dir: Path, dest: str, source_desc: str, after_rid: 
 
     _count_slide_in_app_properties(unpacked_dir, pos)
 
-    print(f"Created ppt/slides/{dest} from {source_desc}")
+    print(f"已创建 ppt/slides/{dest} from {source_desc}")
     print(
-        f'Inserted <p:sldId id="{slide_id}" r:id="{rid}"/> into <p:sldIdLst> '
-        f"at position {pos} of {total}"
+        f'已插入 <p:sldId id=”{slide_id}" r:id="{rid}"/> into <p:sldIdLst> '
+        f"位于位置 {pos} of {total}"
     )
 
 
@@ -449,7 +449,7 @@ def main() -> None:
     target = Path(args.target)
     if target.is_dir():
         if args.output:
-            parser.error("--output is only valid for .pptx/.potx input; a directory is modified in place")
+            parser.error('--output 仅对 .pptx/.potx 输入有效；目录会就地修改')
         add_slide(target, args.source, args.after)
     elif target.is_file() and target.suffix.lower() in (".pptx", ".potx"):
         try:

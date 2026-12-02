@@ -57,6 +57,15 @@
       "skills": [
         "./skills/discernment-nudge"
       ]
+    },
+    {
+      "name": "claude-api",
+      "description": "使用 Claude API、Anthropic SDK 和 Managed Agents 构建应用的技术参考",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/claude-api"
+      ]
     }
   ]
 }

@@ -2,14 +2,14 @@
 
 这是 [Anthropic Skills](https://github.com/anthropics/skills) 的简体中文学习版本。每个技能目录都包含 `SKILL.md`，并按需提供脚本、参考资料和资源。Claude 可在执行特定任务时加载这些说明。
 
-本轮以 [anthropics/skills@6e83444](https://github.com/anthropics/skills/commit/6e83444ffacecd38b93d1be8381967de84a427f6) 为对照，更新了文档处理、MCP Builder、Skill Creator 和前端设计，并加入 Claude Academy 学习指南和回答复核技能。上游 `claude-api` 包及其语言、平台和迁移参考资料仍在翻译范围内，现可查阅 [官方源码](https://github.com/anthropics/skills/tree/6e83444ffacecd38b93d1be8381967de84a427f6/skills/claude-api)。
+本轮以 [anthropics/skills@6e83444](https://github.com/anthropics/skills/commit/6e83444ffacecd38b93d1be8381967de84a427f6) 为对照，更新了文档处理、MCP Builder、Skill Creator 和前端设计，并加入 Claude Academy 学习指南和回答复核技能。[Claude API 技能](./skills/claude-api)包含各语言 SDK、模型与版本迁移、Managed Agents 和 OpenTelemetry 等技术参考。
 
 ## 技能目录
 
 | 用途 | 技能 |
 |---|---|
 | 创意与设计 | [algorithmic-art](./skills/algorithmic-art)、[canvas-design](./skills/canvas-design)、[frontend-design](./skills/frontend-design)、[slack-gif-creator](./skills/slack-gif-creator)、[theme-factory](./skills/theme-factory) |
-| 开发与构建 | [mcp-builder](./skills/mcp-builder)、[web-artifacts-builder](./skills/web-artifacts-builder)、[webapp-testing](./skills/webapp-testing)、[skill-creator](./skills/skill-creator) |
+| 开发与构建 | [mcp-builder](./skills/mcp-builder)、[web-artifacts-builder](./skills/web-artifacts-builder)、[webapp-testing](./skills/webapp-testing)、[skill-creator](./skills/skill-creator)、[claude-api](./skills/claude-api) |
 | 企业与沟通 | [brand-guidelines](./skills/brand-guidelines)、[doc-coauthoring](./skills/doc-coauthoring)、[internal-comms](./skills/internal-comms) |
 | 文档处理 | [docx](./skills/docx)、[pdf](./skills/pdf)、[pptx](./skills/pptx)、[xlsx](./skills/xlsx) |
 | 学习与复核 | [academy-guide](./skills/academy-guide)、[discernment-nudge](./skills/discernment-nudge) |
@@ -28,6 +28,7 @@
 /plugin install example-skills@claude-skills-zh-cn
 /plugin install academy-guide@claude-skills-zh-cn
 /plugin install discernment-nudge@claude-skills-zh-cn
+/plugin install claude-api@claude-skills-zh-cn
 ```
 
 安装后可在任务中直接提到技能，例如「用 PDF 技能提取 `申报表.pdf` 的表单字段」。

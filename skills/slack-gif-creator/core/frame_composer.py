@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# 本文件基于 Anthropic Skills 进行简体中文本地化。
 """
 帧合成器 - 用于将视觉元素合成到帧中的工具。
 

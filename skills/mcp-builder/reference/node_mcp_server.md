@@ -50,6 +50,8 @@ server.registerTool(
 
 ---
 
+<a id="mcp-typescript-sdk"></a>
+
 ## MCP TypeScript SDK
 
 官方 MCP TypeScript SDK 提供：
@@ -973,3 +975,5 @@ npm run dev
 - [ ] 示例工具调用按预期工作
 
 <!-- 本文件基于 Anthropic Skills 进行简体中文翻译及适配。 -->
+
+<!-- 本文件基于 Anthropic Skills 进行简体中文本地化。 -->

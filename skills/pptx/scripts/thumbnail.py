@@ -1,9 +1,9 @@
 # 本文件基于 Anthropic Skills 进行简体中文本地化。
 """将 PowerPoint 幻灯片排成缩略图网格。
 
-Creates a grid layout of slide thumbnails for quick visual analysis.
-Labels each thumbnail with its XML filename (e.g., slide1.xml).
-Hidden slides are shown with a placeholder pattern.
+为快速视觉分析创建幻灯片缩略图的网格布局。
+为每个缩略图标注其 XML 文件名（例如 slide1.xml）。
+隐藏幻灯片以占位图案显示。
 
 Usage:
     python thumbnail.py input.pptx [output_prefix] [--cols N]
