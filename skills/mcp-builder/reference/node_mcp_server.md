@@ -1,5 +1,8 @@
 # Node/TypeScript MCP 服务器实现指南
 
+> **本指南适用于 TypeScript SDK v1（`@modelcontextprotocol/sdk`）。** 仅在项目已有 v1 依赖时使用。新建服务器请参阅 [v2 指南](./node_mcp_server_v2.md)。
+
+
 ## 概述
 
 本文档提供使用 MCP TypeScript SDK 实现 MCP 服务器的 Node/TypeScript 特定最佳实践和示例。涵盖项目结构、服务器设置、工具注册模式、使用 Zod 的输入验证、错误处理和完整的工作示例。
@@ -968,3 +971,5 @@ npm run dev
 - [ ] 服务器运行：`node dist/index.js --help`
 - [ ] 所有导入正确解析
 - [ ] 示例工具调用按预期工作
+
+<!-- 本文件基于 Anthropic Skills 进行简体中文翻译及适配。 -->

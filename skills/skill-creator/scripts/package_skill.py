@@ -1,59 +1,83 @@
 #!/usr/bin/env python3
+# 本文件基于 Anthropic Skills 进行简体中文本地化。
 """
-技能打包器 - 将技能文件夹创建为可分发的 .skill 文件
+将技能目录打包为可分发的 .skill 文件。
 
 用法：
-    python utils/package_skill.py <技能文件夹路径> [输出目录]
+    python -m scripts.package_skill <path/to/skill-folder> [output-directory]
 
 示例：
-    python utils/package_skill.py skills/public/my-skill
-    python utils/package_skill.py skills/public/my-skill ./dist
+    python -m scripts.package_skill skills/public/my-skill
+    python -m scripts.package_skill skills/public/my-skill ./dist
 """
 
+import fnmatch
 import sys
 import zipfile
 from pathlib import Path
-from quick_validate import validate_skill
+from scripts.quick_validate import validate_skill
+
+# 打包技能时排除这些路径模式。
+EXCLUDE_DIRS = {"__pycache__", "node_modules"}
+EXCLUDE_GLOBS = {"*.pyc"}
+EXCLUDE_FILES = {".DS_Store"}
+# 只排除技能根目录下的这些目录，保留子目录中的同名项。
+ROOT_EXCLUDE_DIRS = {"evals"}
+
+
+def should_exclude(rel_path: Path) -> bool:
+    """判断打包时是否应排除指定路径。"""
+    parts = rel_path.parts
+    if any(part in EXCLUDE_DIRS for part in parts):
+        return True
+    # rel_path 相对于 skill_path.parent。parts[0] 是技能目录名，
+    # parts[1]（如果存在）是其下的第一级子目录。
+    if len(parts) > 1 and parts[1] in ROOT_EXCLUDE_DIRS:
+        return True
+    name = rel_path.name
+    if name in EXCLUDE_FILES:
+        return True
+    return any(fnmatch.fnmatch(name, pat) for pat in EXCLUDE_GLOBS)
 
 
 def package_skill(skill_path, output_dir=None):
     """
-    将技能文件夹打包为 .skill 文件。
+    Package a skill folder into a .skill file.
 
-    参数：
-        skill_path：技能文件夹的路径
-        output_dir：.skill 文件的可选输出目录（默认为当前目录）
+    Args:
+        skill_path: Path to the skill folder
+        output_dir: Optional output directory for the .skill file (defaults to current directory)
 
-    返回：
-        创建的 .skill 文件路径，如果出错则返回 None
+    Returns:
+        Path to the created .skill file, or None if error
     """
     skill_path = Path(skill_path).resolve()
 
-    # 验证技能文件夹是否存在
+    # 检查技能目录是否存在。
     if not skill_path.exists():
-        print(f"❌ 错误：找不到技能文件夹：{skill_path}")
+        print(f"❌ Error: 找不到技能目录：{skill_path}")
         return None
 
     if not skill_path.is_dir():
-        print(f"❌ 错误：路径不是目录：{skill_path}")
+        print(f"❌ Error: 路径不是目录：{skill_path}")
         return None
 
-    # 验证 SKILL.md 是否存在
+    # 检查技能说明文件是否存在。
     skill_md = skill_path / "SKILL.md"
     if not skill_md.exists():
-        print(f"❌ 错误：在 {skill_path} 中找不到 SKILL.md")
+        print(f"❌ Error: 在 {skill_path} 中找不到 SKILL.md")
         return None
 
-    # 打包前运行验证
-    print("🔍 正在验证技能...")
+    # 打包前执行校验。
+    print("🔍 正在校验技能…")
     valid, message = validate_skill(skill_path)
     if not valid:
-        print(f"❌ 验证失败：{message}")
-        print("   请在打包前修复验证错误。")
+        print(f"❌ 校验失败：{message}")
+        print("   请先修复校验发现的问题，再打包。")
         return None
     print(f"✅ {message}\n")
 
-    # 确定输出位置
+    # 确定输出路径。
     skill_name = skill_path.name
     if output_dir:
         output_path = Path(output_dir).resolve()
@@ -63,31 +87,34 @@ def package_skill(skill_path, output_dir=None):
 
     skill_filename = output_path / f"{skill_name}.skill"
 
-    # 创建 .skill 文件（zip 格式）
+    # 创建 ZIP 格式的 .skill 文件。
     try:
         with zipfile.ZipFile(skill_filename, 'w', zipfile.ZIP_DEFLATED) as zipf:
-            # 遍历技能目录
+            # 遍历技能目录，排除构建产物。
             for file_path in skill_path.rglob('*'):
-                if file_path.is_file():
-                    # 计算 zip 中的相对路径
-                    arcname = file_path.relative_to(skill_path.parent)
-                    zipf.write(file_path, arcname)
-                    print(f"  已添加：{arcname}")
+                if not file_path.is_file():
+                    continue
+                arcname = file_path.relative_to(skill_path.parent)
+                if should_exclude(arcname):
+                    print(f"  已跳过：{arcname}")
+                    continue
+                zipf.write(file_path, arcname)
+                print(f"  已加入：{arcname}")
 
-        print(f"\n✅ 已成功打包技能到：{skill_filename}")
+        print(f"\n✅ 技能已打包至：{skill_filename}")
         return skill_filename
 
     except Exception as e:
-        print(f"❌ 创建 .skill 文件时出错：{e}")
+        print(f"❌ 无法创建 .skill 文件：{e}")
         return None
 
 
 def main():
     if len(sys.argv) < 2:
-        print("用法：python utils/package_skill.py <技能文件夹路径> [输出目录]")
+        print("用法：python -m scripts.package_skill <path/to/skill-folder> [output-directory]")
         print("\n示例：")
-        print("  python utils/package_skill.py skills/public/my-skill")
-        print("  python utils/package_skill.py skills/public/my-skill ./dist")
+        print("  python -m scripts.package_skill skills/public/my-skill")
+        print("  python -m scripts.package_skill skills/public/my-skill ./dist")
         sys.exit(1)
 
     skill_path = sys.argv[1]

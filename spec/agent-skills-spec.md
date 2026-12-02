@@ -1,3 +1,5 @@
 # Agent Skills 规范
 
-规范文档现已迁移至 <https://agentskills.io/specification>
+请查阅 [Agent Skills 官方规范](https://agentskills.io/specification)。
+
+<!-- 本文件基于 Anthropic Skills 进行简体中文翻译及适配。 -->

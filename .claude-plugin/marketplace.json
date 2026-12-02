@@ -1,0 +1,62 @@
+{
+  "name": "claude-skills-zh-cn",
+  "owner": {
+    "name": "LeastBit"
+  },
+  "metadata": {
+    "description": "Anthropic Skills 简体中文版",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "document-skills",
+      "description": "使用 Apache 2.0 许可证发布的 Word、PDF、PowerPoint 和 Excel 处理技能",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/xlsx",
+        "./skills/docx",
+        "./skills/pptx",
+        "./skills/pdf"
+      ]
+    },
+    {
+      "name": "example-skills",
+      "description": "技能创建、MCP 服务开发、创意设计、内部沟通和 Web 测试等示例",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/algorithmic-art",
+        "./skills/brand-guidelines",
+        "./skills/canvas-design",
+        "./skills/doc-coauthoring",
+        "./skills/frontend-design",
+        "./skills/internal-comms",
+        "./skills/mcp-builder",
+        "./skills/skill-creator",
+        "./skills/slack-gif-creator",
+        "./skills/theme-factory",
+        "./skills/web-artifacts-builder",
+        "./skills/webapp-testing"
+      ]
+    },
+    {
+      "name": "academy-guide",
+      "description": "按用户的学习目标推荐 Claude Academy 的课程、教程和应用案例",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/academy-guide"
+      ]
+    },
+    {
+      "name": "discernment-nudge",
+      "description": "帮助用户核对回答中的事实、推理和假设",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/discernment-nudge"
+      ]
+    }
+  ]
+}

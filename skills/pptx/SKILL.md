@@ -1,484 +1,201 @@
 ---
 name: pptx
-description: "演示文稿创建、编辑和分析。当 Claude 需要处理演示文稿（.pptx 文件）时使用，包括：(1) 创建新演示文稿，(2) 修改或编辑内容，(3) 处理版式，(4) 添加批注或演讲者备注，或其他任何演示文稿任务"
-license: 专有。LICENSE.txt 包含完整条款
+description: "凡涉及 .pptx 或 .potx 文件均使用本技能，无论文件用作输入还是输出。适用于制作幻灯片、路演稿和演示文稿，读取或提取内容，编辑、合并、拆分文件，以及使用模板、版式、演讲者备注和批注。即使提取的内容随后用于邮件或摘要，仍应使用本技能。用户提及 deck、slides、presentation、幻灯片、演示文稿或相应文件名时启用。"
+license: 完整条款见 LICENSE.txt
 ---
 
-# PPTX 创建、编辑和分析
+# 创建、编辑和分析 PPTX
 
-## 概述
+`.pptx` 是包含 XML 文件的 ZIP 归档。按任务选择工具。
 
-用户可能会要求您创建、编辑或分析 .pptx 文件的内容。.pptx 文件本质上是一个包含 XML 文件和其他资源的 ZIP 压缩包，您可以读取或编辑。不同的任务有不同的工具和工作流程可用。
+| 任务 | 方法 |
+|---|---|
+| 创建演示文稿 | 用 `pptxgenjs` 编写脚本。常规交付使用[结构化演示文稿](#structured-decks) |
+| 编辑现有文稿或套用模板 | 解包、编辑 `ppt/slides/slideN.xml` 后重新打包 |
+| 读取内容 | 运行 `python scripts/slide_text.py deck.pptx`，每页位于 `<!-- Slide number: N -->` 标记下。缩略图用 `python scripts/thumbnail.py deck.pptx` |
 
-## 读取和分析内容
+## 脚本
 
-### 文本提取
-如果您只需要读取演示文稿的文本内容，应将文档转换为 markdown：
+下列路径相对于本技能目录。其他操作使用 Python、`node` 或 shell。
 
-```bash
-# 将文档转换为 markdown
-python -m markitdown path-to-file.pptx
-```
+| 脚本 | 用途 |
+|---|---|
+| `scripts/slide_text.py deck.pptx` | 以 Markdown 输出每页标题、文字、表格、图表数据、图片替代文本和演讲者备注。散点图和气泡图仅输出系列名。支持 `.potx` |
+| `scripts/thumbnail.py deck.pptx [prefix]` | 生成带标签的全稿缩略图网格，便于从模板选版式。仅支持 `.pptx`。为 `prefix` 指定不同名称以避免覆盖默认的 `thumbnails` |
+| `scripts/add_slide.py unpacked/ slide2.xml [--after slideN.xml]` | 复制幻灯片或 `slideLayoutN.xml` 并登记所需的包关系。也能直接读取 `.pptx`，用 `-o out.pptx` 指定输出 |
+| `scripts/clean.py unpacked/` | 清理失去引用的幻灯片、媒体及关系。确定 `<p:sldIdLst>` 后再运行 |
+| `scripts/apply_theme.js` | Node 模块导出 `applyTheme`。在 `pres.writeFile()` 后调用 `await applyTheme("deck.pptx", THEME)`，写入主题的颜色和经过 XML 转义的名称。也可运行 `node scripts/apply_theme.js deck.pptx theme.json` |
+| `scripts/office/validate.py deck.pptx [--original src.pptx]` | 校验 Schema、关系、内容类型、图表及幻灯片并给出修复提示。从模板生成时提供 `--original`，以模板为 XSD 检查基准 |
+| `scripts/office/soffice.py --headless --convert-to pdf deck.pptx` | LibreOffice 包装脚本。在当前沙箱直接调用 `soffice` 可能挂起 |
 
-### 原始 XML 访问
-您需要原始 XML 访问来处理：批注、演讲者备注、幻灯片版式、动画、设计元素和复杂格式。对于这些功能，您需要解压演示文稿并读取其原始 XML 内容。
+## 使用 pptxgenjs 创建文稿
 
-#### 解压文件
-`python ooxml/scripts/unpack.py <office_file> <output_dir>`
+环境预装 `pptxgenjs`，直接调用 `require('pptxgenjs')`。加载失败时才运行 `npm install pptxgenjs`。
 
-**注意**：unpack.py 脚本位于相对于项目根目录的 `skills/pptx/ooxml/scripts/unpack.py`。如果脚本不在此路径，请使用 `find . -name "unpack.py"` 来定位它。
+- 添加幻灯片前设置 `pres.layout`。默认 `LAYOUT_16x9` 为 10″ × 5.625″，`LAYOUT_WIDE` 为 13.3″ × 7.5″。超出范围的坐标会照常保存，图形可能落在页面外。
+- 颜色使用六位 Hex 字符串，例如 `color: "FF0000"`。带 `#` 或八位带 Alpha 的颜色可能使文件损坏。填充和图片用 `transparency: 0-100`，阴影用 `opacity: 0.0-1.0`。
+- pptxgenjs 会就地修改 options 对象，首次使用时把数值转换为 EMU。每次 `add*` 调用应新建对象，包括 `shadow`。
+- 阴影的 `offset` 必须大于或等于 0。向上投影用 `angle: 270` 和正偏移。
+- 字符间距使用 `charSpacing`，`letterSpacing` 会被忽略。
+- 列表每项用 `bullet: true`，除最后一项外均设 `breakLine: true`。用 `paraSpaceAfter` 控制项目间距，直接插入 `•` 会出现双符号，用 `lineSpacing` 可能产生过大间隔。
+- 每个输出文件创建一个 `new pptxgen()` 实例。
+- `rectRadius` 仅对 `ROUNDED_RECTANGLE` 有效。当前不支持渐变填充，可把渐变图片作为背景。
+- 未指定 `placeholder` 的 `addText` 调用应设置 `isTextBox: true`，使 XML 包含 `txBox="1"`，屏幕阅读器便可识别为文本框。需要文字贴合图形、线条或图标的 x 坐标时设置 `margin: 0`。
+- 每页调用一次 `slide.addNotes("...")` 写入纯文本演讲者备注。
+- PowerPoint 支持的图表用 `addChart()` 生成原生图表。组合图传入 `{type, data, options}` 数组。趋势线、误差线等库未提供的功能可计算额外系列或后处理 OOXML。Sankey、网络图、弦图等无原生类型的图表使用图片。
+- 默认图表缺少标题、数据标签，颜色也较陈旧。设置 `showTitle`、`title`、`showValue: true`、`dataLabelPosition` 和 `chartColors`。用 `catAxisLabelColor`、`valAxisLabelColor`、`valGridLine: { color, size }`、`catGridLine: { style: "none" }` 弱化辅助线和轴标签，单系列可设 `showLegend: false`。
+- 堆积条形图或柱状图的 `dataLabelPosition` 必须为 `ctr`、`inEnd` 或 `inBase`。`outEnd` 会损坏文件。
+- 组合图的系列使用 `secondaryValAxis` 或 `secondaryCatAxis` 时，图表的 `valAxes` 和 `catAxes` 各需两项。否则会出现未声明的轴 ID，PowerPoint 会丢弃图表并提示修复。
+- 调用 `writeFile()` 后运行 `python scripts/office/validate.py deck.pptx`。根据提示修复生成脚本并重新生成。
+- 保持 `<p:presentation>` 子元素原顺序。pptxgenjs 会把 `<p:notesMasterIdLst>` 放在 `<p:sldIdLst>` 后，两个母版共同引用主题。移动节点后可能无法打开。
+- 图标可用 `ReactDOMServer.renderToStaticMarkup` 将 `react-icons` 渲染成 SVG，用 `sharp` 以至少 256 px 转 PNG，再以 `addImage({ data: "image/png;base64," + buf.toString("base64") })` 插入。保留 `image/png;base64,` 前缀。依赖已预装，仅在加载失败后安装。
+- `defineSlideMaster()` 每次实际生成一个位于同一母版下的 `slideLayoutN.xml`。与用户沟通时称其为版式。
+- `pres.company` 与 `defineSlideMaster()` 的 `title` 未做 XML 转义。其中的 `&` 应写成 `&amp;`，对应的 `masterName` 也要一致。稿件标题、主题、作者、节标题、`objectName`、备注和页内文本会自动转义。
 
-#### 关键文件结构
-* `ppt/presentation.xml` - 主演示文稿元数据和幻灯片引用
-* `ppt/slides/slide{N}.xml` - 单个幻灯片内容（slide1.xml、slide2.xml 等）
-* `ppt/notesSlides/notesSlide{N}.xml` - 每个幻灯片的演讲者备注
-* `ppt/comments/modernComment_*.xml` - 特定幻灯片的批注
-* `ppt/slideLayouts/` - 幻灯片版式模板
-* `ppt/slideMasters/` - 母版幻灯片模板
-* `ppt/theme/` - 主题和样式信息
-* `ppt/media/` - 图片和其他媒体文件
+<a id="structured-decks"></a>
 
-#### 排版和颜色提取
-**当提供了要模仿的示例设计时**：始终先使用以下方法分析演示文稿的排版和颜色：
-1. **读取主题文件**：检查 `ppt/theme/theme1.xml` 中的颜色（`<a:clrScheme>`）和字体（`<a:fontScheme>`）
-2. **采样幻灯片内容**：检查 `ppt/slides/slide1.xml` 中的实际字体使用（`<a:rPr>`）和颜色
-3. **搜索模式**：使用 grep 在所有 XML 文件中查找颜色（`<a:solidFill>`、`<a:srgbClr>`）和字体引用
+### 结构化演示文稿
 
-## 创建新 PowerPoint 演示文稿 **不使用模板**
+通过主题、版式、占位符和节组织文稿，使用者可统一改样式，也可在 PowerPoint 中继续编辑。用户要求一次性快速草稿时可简化。
 
-从头开始创建新 PowerPoint 演示文稿时，使用 **html2pptx** 工作流程将 HTML 幻灯片转换为具有精确定位的 PowerPoint。
+1. **定义主题。** 使用 `const THEME = { name, headFontFace, bodyFontFace, colors: { dk1, lt1, dk2, lt2, accent1 … accent6, hlink, folHlink } }`，颜色为 Hex。`pres.theme` 仅接收两类字体。标题和其他内容继承主题的标题、正文字体。图表字体默认 Arial，可把 `*FontFace` 设为 `"+mn-lt"`（正文字体）或 `"+mj-lt"`（标题字体）。
+2. **通过方案色应用颜色。** 用 `const C = pres.SchemeColor`。`C.text1`、`C.text2` 对应 `dk1`、`dk2`，`C.background1`、`C.background2` 对应 `lt1`、`lt2`。以下位置仅支持直接使用 `THEME` 内的 Hex 值：`valGridLine.color`、`catGridLine.color`、`shadow.color`，以及单系列条形图的 `invertedColors` 或多项 `chartColors`。传入方案色会生成类似 `<a:srgbClr val="bg2"/>` 的无效值。这些使用 Hex 的项也不会随主题修改。
+3. **划分节。** 在每节首张幻灯片前调用 `pres.addSection({ title })`，每次 `addSlide` 都填入 `sectionTitle`。漏填的页面会进入额外的 `Default-N` 节。若预先声明所有节，表格自动分页生成的续页也可能进入默认节。
+4. **定义每类页面的版式。** 用 `defineSlideMaster()` 定义封面、分节页、仅标题、图表配解说、表格等版式，需要交替呈现时配置深浅两种。给文字区域使用具名占位符，设置位置、字号、字重和 `color`。图表、图片和表格占位符也要设置 `color`，避免提示文字或 run 数组变成硬编码黑色 `000000`。将页脚、Logo 和 `slideNumber` 放在版式中。
+5. **按名称填充。** 用 `addSlide({ masterName, sectionTitle })`，再用 `addText("…", { placeholder: "title" })` 继承位置、尺寸和颜色。占位符未定义的斜体、`align` 或 `fontFace` 仍可指定。单独设置 run 可用 `[{ text, options }]`。拼错 `placeholder` 或 `masterName` 会悄悄产生位于原点的文本框或空白版式。标题、正文和图表只需名称。图片只继承坐标，需另设 `w`、`h`。表格也只继承坐标，应传 `w`。自动分页时还需传 `x`、`y` 和与 `y` 相同的 `autoPageSlideStartY`，为版式指定避开页脚的下边距，并用 `slide.newAutoPagedSlides` 填入续页标题。
+6. **按页构图。** 版式为幻灯片提供框架。卡片、图标、数据重点和图像仍逐页编排，使用方案色，为对象添加 `objectName`。大多数内容页可从仅标题的版式开始。
+7. **写文件后应用主题。** 调用 `await pres.writeFile({ fileName: "deck.pptx" })`，接着调用 `await applyTheme("deck.pptx", THEME)`。执行前方案色会使用 Office 默认颜色。若 Hex 专用选项中出现方案色，脚本会报错并保留原件，修正后重新生成。
 
-### 设计原则
+## 编辑现有文稿和模板
 
-**关键**：在创建任何演示文稿之前，分析内容并选择适当的设计元素：
-1. **考虑主题**：这个演示文稿是关于什么的？它暗示什么语气、行业或情绪？
-2. **检查品牌**：如果用户提到公司/组织，考虑其品牌颜色和形象
-3. **将调色板与内容匹配**：选择反映主题的颜色
-4. **说明您的方法**：在编写代码之前解释您的设计选择
-
-**要求**：
-- ✅ 在编写代码之前说明您基于内容的设计方法
-- ✅ 仅使用网页安全字体：Arial、Helvetica、Times New Roman、Georgia、Courier New、Verdana、Tahoma、Trebuchet MS、Impact
-- ✅ 通过大小、粗细和颜色创建清晰的视觉层次
-- ✅ 确保可读性：强烈对比、适当大小的文本、整洁的对齐
-- ✅ 保持一致性：在幻灯片之间重复模式、间距和视觉语言
-
-#### 调色板选择
-
-**创造性地选择颜色**：
-- **跳出默认思维**：什么颜色真正匹配这个特定主题？避免自动选择。
-- **考虑多个角度**：主题、行业、情绪、能量水平、目标受众、品牌形象（如有提及）
-- **大胆尝试**：尝试意想不到的组合 - 医疗保健演示文稿不必是绿色的，金融不必是海军蓝
-- **构建调色板**：选择 3-5 种配合良好的颜色（主色 + 辅助色 + 强调色）
-- **确保对比**：文本必须在背景上清晰可读
-
-**示例调色板**（用于激发创意 - 选择一个、调整它或创建自己的）：
-
-1. **经典蓝**：深海军蓝（#1C2833）、石板灰（#2E4053）、银色（#AAB7B8）、米白（#F4F6F6）
-2. **青绿与珊瑚**：青绿（#5EA8A7）、深青绿（#277884）、珊瑚（#FE4447）、白色（#FFFFFF）
-3. **大胆红色**：红色（#C0392B）、亮红（#E74C3C）、橙色（#F39C12）、黄色（#F1C40F）、绿色（#2ECC71）
-4. **暖腮红**：灰褐色（#A49393）、腮红（#EED6D3）、玫瑰（#E8B4B8）、奶油（#FAF7F2）
-5. **酒红奢华**：酒红（#5D1D2E）、深红（#951233）、铁锈（#C15937）、金色（#997929）
-6. **深紫与翡翠**：紫色（#B165FB）、深蓝（#181B24）、翡翠（#40695B）、白色（#FFFFFF）
-7. **奶油与森林绿**：奶油（#FFE1C7）、森林绿（#40695B）、白色（#FCFCFC）
-8. **粉色与紫色**：粉色（#F8275B）、珊瑚（#FF574A）、玫瑰（#FF737D）、紫色（#3D2F68）
-9. **青柠与梅色**：青柠（#C5DE82）、梅色（#7C3A5F）、珊瑚（#FD8C6E）、蓝灰（#98ACB5）
-10. **黑与金**：金色（#BF9A4A）、黑色（#000000）、奶油（#F4F6F6）
-11. **鼠尾草与赤陶**：鼠尾草（#87A96B）、赤陶（#E07A5F）、奶油（#F4F1DE）、炭灰（#2C2C2C）
-12. **炭灰与红**：炭灰（#292929）、红色（#E33737）、浅灰（#CCCBCB）
-13. **活力橙**：橙色（#F96D00）、浅灰（#F2F2F2）、炭灰（#222831）
-14. **森林绿**：黑色（#191A19）、绿色（#4E9F3D）、深绿（#1E5128）、白色（#FFFFFF）
-15. **复古彩虹**：紫色（#722880）、粉色（#D72D51）、橙色（#EB5C18）、琥珀（#F08800）、金色（#DEB600）
-16. **复古大地**：芥末（#E3B448）、鼠尾草（#CBD18F）、森林绿（#3A6B35）、奶油（#F4F1DE）
-17. **海岸玫瑰**：老玫瑰（#AD7670）、海狸（#B49886）、蛋壳（#F3ECDC）、灰绿（#BFD5BE）
-18. **橙与青绿**：浅橙（#FC993E）、灰青绿（#667C6F）、白色（#FCFCFC）
-
-#### 视觉细节选项
-
-**几何图案**：
-- 对角线分隔代替水平分隔
-- 不对称列宽（30/70、40/60、25/75）
-- 90° 或 270° 旋转的文本标题
-- 图片的圆形/六边形框架
-- 角落的三角形装饰形状
-- 重叠形状增加深度
-
-**边框和框架处理**：
-- 仅一侧的粗单色边框（10-20pt）
-- 对比色的双线边框
-- 角括号代替完整框架
-- L 形边框（上+左或下+右）
-- 标题下方的下划线强调（3-5pt 粗）
-
-**排版处理**：
-- 极端大小对比（72pt 标题 vs 11pt 正文）
-- 大写标题配宽字母间距
-- 超大显示字体的编号章节
-- 等宽字体（Courier New）用于数据/统计/技术内容
-- 窄体字体（Arial Narrow）用于密集信息
-- 轮廓文本强调
-
-**图表和数据样式**：
-- 单色图表配单一强调色用于关键数据
-- 水平条形图代替垂直条形图
-- 点图代替条形图
-- 最少或无网格线
-- 数据标签直接在元素上（无图例）
-- 关键指标的超大数字
-
-**布局创新**：
-- 带文本叠加的满版图片
-- 侧边栏列（20-30% 宽度）用于导航/上下文
-- 模块化网格系统（3×3、4×4 块）
-- Z 形或 F 形内容流
-- 浮动文本框覆盖在彩色形状上
-- 杂志风格多栏布局
-
-**背景处理**：
-- 占幻灯片 40-60% 的纯色块
-- 渐变填充（仅垂直或对角线）
-- 分割背景（两种颜色，对角线或垂直）
-- 边到边的色带
-- 负空间作为设计元素
-
-### 布局提示
-**创建带图表或表格的幻灯片时**：
-- **两栏布局（推荐）**：使用跨越全宽的标题，然后下方两栏 - 一栏放文本/要点，另一栏放主要内容。这提供更好的平衡，使图表/表格更易读。使用不等列宽的 flexbox（例如 40%/60% 分割）来优化每种内容类型的空间。
-- **全幻灯片布局**：让主要内容（图表/表格）占据整个幻灯片以获得最大影响力和可读性
-- **切勿垂直堆叠**：不要将图表/表格放在单列中的文本下方 - 这会导致可读性差和布局问题
-
-### 工作流程
-1. **必须 - 完整阅读整个文件**：完整阅读 [`html2pptx.md`](html2pptx.md)，从头到尾。**阅读此文件时切勿设置任何范围限制。** 在开始创建演示文稿之前，阅读完整文件内容以了解详细语法、关键格式规则和最佳实践。
-2. 为每个幻灯片创建具有正确尺寸的 HTML 文件（例如 16:9 为 720pt × 405pt）
-   - 使用 `<p>`、`<h1>`-`<h6>`、`<ul>`、`<ol>` 处理所有文本内容
-   - 对将添加图表/表格的区域使用 `class="placeholder"`（渲染灰色背景以便可见）
-   - **关键**：首先使用 Sharp 将渐变和图标光栅化为 PNG 图片，然后在 HTML 中引用
-   - **布局**：对于带图表/表格/图片的幻灯片，使用全幻灯片布局或两栏布局以获得更好的可读性
-3. 创建并运行使用 [`html2pptx.js`](scripts/html2pptx.js) 库的 JavaScript 文件，将 HTML 幻灯片转换为 PowerPoint 并保存演示文稿
-   - 使用 `html2pptx()` 函数处理每个 HTML 文件
-   - 使用 PptxGenJS API 将图表和表格添加到占位符区域
-   - 使用 `pptx.writeFile()` 保存演示文稿
-4. **视觉验证**：生成缩略图并检查布局问题
-   - 创建缩略图网格：`python scripts/thumbnail.py output.pptx workspace/thumbnails --cols 4`
-   - 阅读并仔细检查缩略图图片：
-     - **文本截断**：文本被标题栏、形状或幻灯片边缘截断
-     - **文本重叠**：文本与其他文本或形状重叠
-     - **定位问题**：内容太靠近幻灯片边界或其他元素
-     - **对比问题**：文本和背景之间对比不足
-   - 如果发现问题，调整 HTML 边距/间距/颜色并重新生成演示文稿
-   - 重复直到所有幻灯片视觉正确
-
-## 编辑现有 PowerPoint 演示文稿
-
-编辑现有 PowerPoint 演示文稿中的幻灯片时，您需要使用原始 Office Open XML（OOXML）格式。这涉及解压 .pptx 文件、编辑 XML 内容，然后重新打包。
-
-### 工作流程
-1. **必须 - 完整阅读整个文件**：完整阅读 [`ooxml.md`](ooxml.md)（约 500 行），从头到尾。**阅读此文件时切勿设置任何范围限制。** 在编辑任何演示文稿之前，阅读完整文件内容以获取有关 OOXML 结构和编辑工作流程的详细指导。
-2. 解压演示文稿：`python ooxml/scripts/unpack.py <office_file> <output_dir>`
-3. 编辑 XML 文件（主要是 `ppt/slides/slide{N}.xml` 和相关文件）
-4. **关键**：每次编辑后立即验证，并在继续之前修复任何验证错误：`python ooxml/scripts/validate.py <dir> --original <file>`
-5. 打包最终演示文稿：`python ooxml/scripts/pack.py <input_directory> <office_file>`
-
-## 使用模板创建新 PowerPoint 演示文稿
-
-当您需要创建遵循现有模板设计的演示文稿时，您需要复制和重新排列模板幻灯片，然后替换占位符内容。
-
-### 工作流程
-1. **提取模板文本并创建可视化缩略图网格**：
-   * 提取文本：`python -m markitdown template.pptx > template-content.md`
-   * 阅读 `template-content.md`：阅读整个文件以了解模板演示文稿的内容。**阅读此文件时切勿设置任何范围限制。**
-   * 创建缩略图网格：`python scripts/thumbnail.py template.pptx`
-   * 有关更多详细信息，请参阅[创建缩略图网格](#创建缩略图网格)部分
-
-2. **分析模板并将清单保存到文件**：
-   * **视觉分析**：查看缩略图网格以了解幻灯片版式、设计模式和视觉结构
-   * 创建并保存模板清单文件到 `template-inventory.md`，包含：
-     ```markdown
-     # 模板清单分析
-     **总幻灯片数：[count]**
-     **重要：幻灯片从 0 开始索引（第一张幻灯片 = 0，最后一张幻灯片 = count-1）**
-
-     ## [类别名称]
-     - 幻灯片 0：[版式代码（如有）] - 描述/用途
-     - 幻灯片 1：[版式代码] - 描述/用途
-     - 幻灯片 2：[版式代码] - 描述/用途
-     [... 每个幻灯片都必须单独列出其索引 ...]
-     ```
-   * **使用缩略图网格**：参考可视化缩略图来识别：
-     - 版式模式（标题幻灯片、内容版式、章节分隔）
-     - 图片占位符位置和数量
-     - 幻灯片组之间的设计一致性
-     - 视觉层次和结构
-   * 此清单文件是下一步选择适当模板所必需的
-
-3. **根据模板清单创建演示文稿大纲**：
-   * 查看步骤 2 中的可用模板。
-   * 为第一张幻灯片选择介绍或标题模板。这应该是最前面的模板之一。
-   * 为其他幻灯片选择安全的、基于文本的版式。
-   * **关键：将版式结构与实际内容匹配**：
-     - 单列版式：用于统一叙述或单一主题
-     - 两列版式：仅当您有正好 2 个不同的项目/概念时使用
-     - 三列版式：仅当您有正好 3 个不同的项目/概念时使用
-     - 图片+文本版式：仅当您有实际图片要插入时使用
-     - 引用版式：仅用于实际的人物引用（带归属），切勿用于强调
-     - 切勿使用占位符比内容多的版式
-     - 如果您有 2 个项目，不要强行放入 3 列版式
-     - 如果您有 4+ 个项目，考虑分成多张幻灯片或使用列表格式
-   * 在选择版式之前计算您的实际内容数量
-   * 验证所选版式中的每个占位符都将填充有意义的内容
-   * 为每个内容部分选择一个代表**最佳**版式的选项。
-   * 保存 `outline.md`，包含内容和利用可用设计的模板映射
-   * 示例模板映射：
-      ```
-      # 要使用的模板幻灯片（0 基索引）
-      # 警告：验证索引在范围内！有 73 张幻灯片的模板索引为 0-72
-      # 映射：大纲中的幻灯片编号 -> 模板幻灯片索引
-      template_mapping = [
-          0,   # 使用幻灯片 0（标题/封面）
-          34,  # 使用幻灯片 34（B1：标题和正文）
-          34,  # 再次使用幻灯片 34（复制用于第二个 B1）
-          50,  # 使用幻灯片 50（E1：引用）
-          54,  # 使用幻灯片 54（F2：结束语+文本）
-      ]
-      ```
-
-4. **使用 `rearrange.py` 复制、重新排序和删除幻灯片**：
-   * 使用 `scripts/rearrange.py` 脚本创建具有所需顺序幻灯片的新演示文稿：
-     ```bash
-     python scripts/rearrange.py template.pptx working.pptx 0,34,34,50,52
-     ```
-   * 该脚本自动处理重复幻灯片的复制、删除未使用的幻灯片和重新排序
-   * 幻灯片索引从 0 开始（第一张幻灯片是 0，第二张是 1，等等）
-   * 同一幻灯片索引可以出现多次以复制该幻灯片
-
-5. **使用 `inventory.py` 脚本提取所有文本**：
-   * **运行清单提取**：
-     ```bash
-     python scripts/inventory.py working.pptx text-inventory.json
-     ```
-   * **阅读 text-inventory.json**：阅读整个 text-inventory.json 文件以了解所有形状及其属性。**阅读此文件时切勿设置任何范围限制。**
-
-   * 清单 JSON 结构：
-      ```json
-        {
-          "slide-0": {
-            "shape-0": {
-              "placeholder_type": "TITLE",  // 或非占位符为 null
-              "left": 1.5,                  // 位置（英寸）
-              "top": 2.0,
-              "width": 7.5,
-              "height": 1.2,
-              "paragraphs": [
-                {
-                  "text": "段落文本",
-                  // 可选属性（仅在非默认时包含）：
-                  "bullet": true,           // 检测到显式项目符号
-                  "level": 0,               // 仅在 bullet 为 true 时包含
-                  "alignment": "CENTER",    // CENTER、RIGHT（非 LEFT）
-                  "space_before": 10.0,     // 段前间距（磅）
-                  "space_after": 6.0,       // 段后间距（磅）
-                  "line_spacing": 22.4,     // 行间距（磅）
-                  "font_name": "Arial",     // 来自第一个运行
-                  "font_size": 14.0,        // 磅
-                  "bold": true,
-                  "italic": false,
-                  "underline": false,
-                  "color": "FF0000"         // RGB 颜色
-                }
-              ]
-            }
-          }
-        }
-      ```
-
-   * 关键特性：
-     - **幻灯片**：命名为"slide-0"、"slide-1"等。
-     - **形状**：按视觉位置（从上到下、从左到右）排序为"shape-0"、"shape-1"等。
-     - **占位符类型**：TITLE、CENTER_TITLE、SUBTITLE、BODY、OBJECT 或 null
-     - **默认字体大小**：从版式占位符提取的 `default_font_size`（磅，如可用）
-     - **幻灯片编号被过滤**：具有 SLIDE_NUMBER 占位符类型的形状自动从清单中排除
-     - **项目符号**：当 `bullet: true` 时，`level` 始终包含（即使是 0）
-     - **间距**：`space_before`、`space_after` 和 `line_spacing`（磅，仅在设置时包含）
-     - **颜色**：RGB 的 `color`（例如"FF0000"），主题颜色的 `theme_color`（例如"DARK_1"）
-     - **属性**：输出中仅包含非默认值
-
-6. **生成替换文本并将数据保存到 JSON 文件**
-   根据上一步的文本清单：
-   - **关键**：首先验证清单中存在哪些形状 - 只引用实际存在的形状
-   - **验证**：replace.py 脚本将验证替换 JSON 中的所有形状都存在于清单中
-     - 如果引用不存在的形状，您将收到显示可用形状的错误
-     - 如果引用不存在的幻灯片，您将收到指示该幻灯片不存在的错误
-     - 所有验证错误在脚本退出前一次性显示
-   - **重要**：replace.py 脚本内部使用 inventory.py 来识别所有文本形状
-   - **自动清除**：清单中的所有文本形状都将被清除，除非您为它们提供"paragraphs"
-   - 为需要内容的形状添加"paragraphs"字段（不是"replacement_paragraphs"）
-   - 替换 JSON 中没有"paragraphs"的形状将自动清除其文本
-   - 带项目符号的段落将自动左对齐。当 `"bullet": true` 时不要设置 `alignment` 属性
-   - 为占位符文本生成适当的替换内容
-   - 使用形状大小来确定适当的内容长度
-   - **关键**：包含原始清单中的段落属性 - 不要只提供文本
-   - **重要**：当 bullet: true 时，不要在文本中包含项目符号符号（•、-、*）- 它们会自动添加
-   - **基本格式规则**：
-     - 标题通常应有 `"bold": true`
-     - 列表项应有 `"bullet": true, "level": 0`（bullet 为 true 时需要 level）
-     - 保留任何对齐属性（例如居中文本的 `"alignment": "CENTER"`）
-     - 与默认不同时包含字体属性（例如 `"font_size": 14.0`、`"font_name": "Lora"`）
-     - 颜色：RGB 使用 `"color": "FF0000"`，主题颜色使用 `"theme_color": "DARK_1"`
-     - 替换脚本期望**正确格式的段落**，而不仅仅是文本字符串
-     - **重叠形状**：优先选择 default_font_size 更大或 placeholder_type 更合适的形状
-   - 将带有替换的更新清单保存到 `replacement-text.json`
-   - **警告**：不同的模板版式有不同的形状数量 - 在创建替换之前始终检查实际清单
-
-   显示正确格式的示例 paragraphs 字段：
-   ```json
-   "paragraphs": [
-     {
-       "text": "新演示文稿标题文本",
-       "alignment": "CENTER",
-       "bold": true
-     },
-     {
-       "text": "章节标题",
-       "bold": true
-     },
-     {
-       "text": "第一个要点，不带项目符号符号",
-       "bullet": true,
-       "level": 0
-     },
-     {
-       "text": "红色文本",
-       "color": "FF0000"
-     },
-     {
-       "text": "主题颜色文本",
-       "theme_color": "DARK_1"
-     },
-     {
-       "text": "没有特殊格式的普通段落文本"
-     }
-   ]
-   ```
-
-   **替换 JSON 中未列出的形状将自动清除**：
-   ```json
-   {
-     "slide-0": {
-       "shape-0": {
-         "paragraphs": [...] // 此形状获得新文本
-       }
-       // 清单中的 shape-1 和 shape-2 将自动清除
-     }
-   }
-   ```
-
-   **演示文稿的常见格式模式**：
-   - 标题幻灯片：粗体文本，有时居中
-   - 幻灯片内的章节标题：粗体文本
-   - 项目符号列表：每个项目需要 `"bullet": true, "level": 0`
-   - 正文文本：通常不需要特殊属性
-   - 引用：可能有特殊的对齐或字体属性
-
-7. **使用 `replace.py` 脚本应用替换**
-   ```bash
-   python scripts/replace.py working.pptx replacement-text.json output.pptx
-   ```
-
-   该脚本将：
-   - 首先使用 inventory.py 的函数提取所有文本形状的清单
-   - 验证替换 JSON 中的所有形状都存在于清单中
-   - 清除清单中识别的所有形状的文本
-   - 仅对替换 JSON 中定义了"paragraphs"的形状应用新文本
-   - 通过应用 JSON 中的段落属性来保留格式
-   - 自动处理项目符号、对齐、字体属性和颜色
-   - 保存更新后的演示文稿
-
-   示例验证错误：
-   ```
-   错误：替换 JSON 中的无效形状：
-     - 'slide-0' 上未找到形状 'shape-99'。可用形状：shape-0、shape-1、shape-4
-     - 清单中未找到幻灯片 'slide-999'
-   ```
-
-   ```
-   错误：替换文本使以下形状的溢出更严重：
-     - slide-0/shape-2：溢出加剧 1.25"（原为 0.00"，现为 1.25"）
-   ```
-
-## 创建缩略图网格
-
-要创建 PowerPoint 幻灯片的可视化缩略图网格以便快速分析和参考：
+先选择版式。`python scripts/thumbnail.py template.pptx template-thumbs` 会创建带标签的 `template-thumbs.jpg`。超过 12 页时拆成 `template-thumbs-N.jpg`。为每个文件传入不同前缀，避免同目录下的默认输出互相覆盖。`.potx` 可先复制成 `.pptx` 后生成缩略图。结合 `slide_text.py` 将内容段落映射到模板页，灵活选择版式。视觉检查需要[转换为图片](#converting-to-images)得到的完整渲染。
 
 ```bash
-python scripts/thumbnail.py template.pptx [output_prefix]
+python3 -c "import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall('unpacked')" deck.pptx
+python scripts/add_slide.py unpacked/ slide2.xml --after slide2.xml   # 复制幻灯片或版式，并输出新页面的路径
+# 编辑 ppt/presentation.xml 的 <p:sldIdLst> 来调整顺序或删除页面
+python scripts/clean.py unpacked/                                     # 删除页面后，清理失去引用的页面、媒体和关系
+# 在 ppt/slides/slideN.xml 编辑页内内容
+(cd unpacked && rm -f ../out.pptx && zip -XrDy ../out.pptx .)         # 进入解包目录后打包。先移除旧归档，以免已删除部件被保留
+python scripts/office/validate.py out.pptx --original deck.pptx
 ```
 
-**功能**：
-- 创建：`thumbnails.jpg`（或大型演示文稿为 `thumbnails-1.jpg`、`thumbnails-2.jpg` 等）
-- 默认：5 列，每个网格最多 30 张幻灯片（5×6）
-- 自定义前缀：`python scripts/thumbnail.py template.pptx my-grid`
-  - 注意：如果您想要输出到特定目录，输出前缀应包含路径（例如 `workspace/my-grid`）
-- 调整列数：`--cols 4`（范围：3-6，影响每个网格的幻灯片数）
-- 网格限制：3 列 = 12 张幻灯片/网格，4 列 = 20，5 列 = 30，6 列 = 42
-- 幻灯片从零开始索引（幻灯片 0、幻灯片 1 等）
+- 增删和排序等结构调整应在改内容前完成。`add_slide.py` 会原样复制当前内容，`clean.py` 会删除任何未列入 `<p:sldIdLst>` 的页面。
+- 用 `add_slide.py` 复制并登记所需关系，例如 `Created ppt/slides/slide17.xml from slide2.xml`。直接处理 PPTX 时用 `add_slide.py deck.pptx slide2.xml -o out.pptx`，省略 `-o` 会原位覆盖输入。副本仍引用原页的图表、SmartArt 和嵌入对象，修改对应资源可能影响两页。
+- `python-pptx` 只能用 `add_slide(layout)` 增页。整体赋值 `text_frame.text = "..."` 会把段落合成一个无格式的 run，保留格式时编辑 `run.text`。常见模板 SVG 或 EMF 可能使 `add_picture` 抛出 `UnidentifiedImageError`。
+- 旧版 `.ppt` 先运行 `python scripts/office/soffice.py --headless --convert-to pptx file.ppt` 转换。`.potx` 按同样方式解包和打包，输出时保留扩展名。
+- 复用模板的图标或图片时可复制已包含该元素的幻灯片或版式。
 
-**用例**：
-- 模板分析：快速了解幻灯片版式和设计模式
-- 内容审查：整个演示文稿的视觉概览
-- 导航参考：通过外观找到特定幻灯片
-- 质量检查：验证所有幻灯片格式正确
+填充模板时：
 
-**示例**：
+- XML 脚本使用 `defusedxml.minidom` 解析。`xml.etree.ElementTree` 往返序列化会重写 namespace 前缀，造成文稿损坏。
+- 内容少于模板占位时移除多余元素组。例如模板四人而只有三人，应删掉第四人的图片和文字组合，检查有无残留。
+- 每个列表项对应一个 `<a:p>`。复制相邻的 `<a:pPr>` 保留间距。标题、小标题和行内标签的 `<a:rPr>` 可用 `b="1"` 加粗。
+- 项目符号默认从版式继承。需要覆盖时才使用 `<a:buChar>`、`<a:buAutoNum>` 或 `<a:buNone>`。
+- 文本前后有空格时，为 `<a:t>` 设置 `xml:space="preserve"`。
+
+## 内容与叙事顺序
+
+- 每页传达一个核心信息，逐个主题展开。
+- 常用金字塔结构。先给核心结论，再用执行摘要概括各节，然后详细展开，结尾提出与发现对应的下一步。
+- 按文稿长度调整结构。短稿可以精简引言和结尾，长稿可用分节页分隔。
+- 围绕演示目标组织内容，例如促成决策、达成共识、庆祝、解决分歧或开启讨论。
+- 现场演示有口头讲解，给管理层看的页面应少字并突出视觉。预读稿要独立承载叙事，面向专家时可适量增加细节。分析报告可多用图表和表格。
+- 现场演讲按每页约 1.5 至 2 分钟估算，并预留问答时间。
+
+## 设计建议
+
+选择与主题有联系的配色。一种颜色占约 60% 至 70% 的视觉比重，再配一到两种辅助色和一个强调色。可用深色封面及结尾夹浅色内容页，也可全稿采用深色。挑选一种可重复的视觉元素贯穿全稿，例如圆形底上的图标或圆角图框。装饰性的色带和细条应省去。
+
+| 配色主题 | 主色 | 辅色 | 强调色 |
+|---|---|---|---|
+| Midnight Executive | `1E2761` | `CADCFC` | `FFFFFF` |
+| Forest & Moss | `2C5F2D` | `97BC62` | `F5F5F5` |
+| Coral Energy | `F96167` | `F9E795` | `2F3C7E` |
+| Warm Terracotta | `B85042` | `E7E8D1` | `A7BEAE` |
+| Ocean Gradient | `065A82` | `1C7293` | `21295C` |
+| Charcoal Minimal | `36454F` | `F2F2F2` | `212121` |
+| Teal Trust | `028090` | `00A896` | `02C39A` |
+| Berry & Cream | `6D2E46` | `A26769` | `ECE2D0` |
+| Sage Calm | `84B59F` | `69A297` | `50808E` |
+| Cherry Bold | `990011` | `FCF6F5` | `2F3C7E` |
+
+每页安排与内容有关的图片、图表、图标或图形。可以用图文双栏、图标配标题和说明、2×2 或 2×3 内容网格，或让图片铺满半页并叠放文字。数据可以用 60–72 pt 的重点数字和小标签、并列比较、时间线或流程。可以为关键数字或短语使用斜体强调。
+
+### 字体和间距
+
+字体名由用户的 PowerPoint 解释。视觉检查使用 LibreOffice，字体缺失时会替换，字宽差异可能造成预览中的意外换行或遮盖。
+
+- Arial、Calibri、Cambria、Times New Roman、Courier New、Bookman Old Style、Century Schoolbook 在当前预览和 Office 中的字宽较可靠。
+- 可用 Cambria、Bookman Old Style 或 Century Schoolbook 作标题，Calibri 或 Arial 作正文。
+- 用户指定 Georgia、Trebuchet MS 等字体时照办，为容器多留约 10% 空间。Impact、Arial Black、Garamond、Consolas、Palatino Linotype、Calibri Light 的预览字宽也可能有差异。Aptos 在当前环境缺少度量兼容的替代字体，旧 Office 也可能未安装。
+- 边距至少 0.5″，内容块间留 0.3–0.5″，并保持全稿间距一致。
+
+| 元素 | 字号 |
+|---|---|
+| 页标题 | 36–44 pt，加粗 |
+| 小标题 | 20–24 pt，加粗 |
+| 正文 | 14–16 pt |
+| 图注 | 10–12 pt，降低视觉权重 |
+
+### 常见问题
+
+- 用列、卡片或重点数字变化构图。同类页面的标题位置、字号、字体和对齐统一，标题末尾省去句号。段落和列表左对齐。
+- 统一图表中坐标轴和数据标签的颜色、字体和字号。第二坐标轴、强调的系列或深色柱上的标签可单独处理。
+- 选择与主题匹配的配色。没有指定背景时可用白色 `FFFFFF` 或用户的品牌色，避免惯用的米白底、标题下强调线、页眉页脚色带、侧边色条及卡片单侧装饰线。需要区分卡片时可用淡色底、阴影或图标。
+- 文字和图标与背景保持对比度。文字需要与线形或图形边缘对齐时，设置 `margin: 0` 或补偿文本框内边距。
+- 文本放不下时扩大容器、精简或分成多页。新稿正文不低于 14 pt，图注不低于 10 pt。编辑现有稿件时沿用模板字号。
+
+## 质量检查
+
+首轮渲染后检查重叠、溢出和错位。修好后重新渲染并复查。
+
+### 内容检查
+
 ```bash
-# 基本用法
-python scripts/thumbnail.py presentation.pptx
-
-# 组合选项：自定义名称、列数
-python scripts/thumbnail.py template.pptx analysis --cols 4
+python scripts/slide_text.py output.pptx
 ```
 
-## 将幻灯片转换为图片
+检查缺漏、错字和顺序。使用模板时查找遗留占位文本。
 
-要可视化分析 PowerPoint 幻灯片，使用两步过程将其转换为图片：
-
-1. **将 PPTX 转换为 PDF**：
-   ```bash
-   soffice --headless --convert-to pdf template.pptx
-   ```
-
-2. **将 PDF 页面转换为 JPEG 图片**：
-   ```bash
-   pdftoppm -jpeg -r 150 template.pdf slide
-   ```
-   这会创建 `slide-1.jpg`、`slide-2.jpg` 等文件。
-
-选项：
-- `-r 150`：设置分辨率为 150 DPI（调整以平衡质量/大小）
-- `-jpeg`：输出 JPEG 格式（如需要可使用 `-png` 输出 PNG）
-- `-f N`：要转换的第一页（例如 `-f 2` 从第 2 页开始）
-- `-l N`：要转换的最后一页（例如 `-l 5` 在第 5 页停止）
-- `slide`：输出文件的前缀
-
-特定范围示例：
 ```bash
-pdftoppm -jpeg -r 150 -f 2 -l 5 template.pdf slide  # 仅转换第 2-5 页
+python scripts/slide_text.py output.pptx | grep -iE "\bx{3,}\b|lorem|ipsum|\bTODO|\[insert|this.*(page|slide).*layout"
 ```
 
-## 代码风格指南
-**重要**：生成 PPTX 操作代码时：
-- 编写简洁的代码
-- 避免冗长的变量名和冗余操作
-- 避免不必要的 print 语句
+查到结果时修正后再交付。
 
-## 依赖项
+### 文件检查
 
-必需的依赖项（应该已经安装）：
+```bash
+python scripts/office/validate.py output.pptx                      # 校验新建文稿
+python scripts/office/validate.py output.pptx --original src.pptx  # 以原模板为基准校验
+```
 
-- **markitdown**：`pip install "markitdown[pptx]"`（用于从演示文稿提取文本）
-- **pptxgenjs**：`npm install -g pptxgenjs`（用于通过 html2pptx 创建演示文稿）
-- **playwright**：`npm install -g playwright`（用于 html2pptx 中的 HTML 渲染）
-- **react-icons**：`npm install -g react-icons react react-dom`（用于图标）
-- **sharp**：`npm install -g sharp`（用于 SVG 光栅化和图片处理）
-- **LibreOffice**：`sudo apt-get install libreoffice`（用于 PDF 转换）
-- **Poppler**：`sudo apt-get install poppler-utils`（用于 pdftoppm 将 PDF 转换为图片）
-- **defusedxml**：`pip install defusedxml`（用于安全的 XML 解析）
+模板派生稿件始终传 `--original`，使 Schema 和页面检查以模板为基准，过滤模板自身已有错误。关系、内容类型和图表检查不使用此参数，仍会报告继承自模板的结构问题。
+
+某些图表 XML 可通过 XSD 并被 LibreOffice 渲染，却仍会被 PowerPoint 拒绝打开。根据报错修复生成器。校验也无法发现 PowerPoint 会修复的所有错误，例如图表元素超过可重复次数。若从模板页删除带动画的形状，同时删除该页的 `<p:timing>` 及相关动画设置，以免触发修复。
+
+### 视觉检查
+
+将幻灯片转换成图像并逐页查看。检查文本框和页面边界的溢出或截断、元素重叠、来源和页脚与正文相撞、块间距小于 0.3″、版面疏密不均、页边图片或文字距边不到 0.5″、同列未对齐、文字或图标对比度不足、标题换行后装饰错位、文本框过窄导致频繁折行、跨页标题和图表标签样式不一致、单词或数字与单位被拆开，以及未替换的占位内容。字体预览不可靠时，以预留空间为判断依据。
+
+<a id="converting-to-images"></a>
+
+## 转换为图片
+
+```bash
+python scripts/office/soffice.py --headless --convert-to pdf output.pptx
+rm -f slide-*.jpg
+pdftoppm -jpeg -r 150 output.pdf slide
+ls -1 "$PWD"/slide-*.jpg
+```
+
+用命令打印的绝对路径查看图片。`rm` 会清除上一次的残留图。`pdftoppm` 按总页数补零，小于 10 页为 `slide-1.jpg`，10–99 页为 `slide-01.jpg`，100 页起为 `slide-001.jpg`。
+
+修改稿件后重跑完整转换流程，以重新生成 PDF 和图片。
+
+## 依赖
+
+`pptxgenjs`（预装）、`python-pptx`、`Pillow`、`defusedxml`、`lxml`、LibreOffice（使用 `scripts/office/soffice.py`）和 Poppler 的 `pdftoppm`。
+
+<!-- 本文件基于 Anthropic Skills 进行简体中文翻译及适配。 -->
